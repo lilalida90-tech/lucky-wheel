@@ -67,6 +67,8 @@ body.big #panel,body.big #tools #bigBtn{display:none}
 body.big main{grid-template-columns:1fr;height:100%}
 body.big #stage{justify-content:center}
 body.big #wrap{width:min(100%,calc(100dvh - 190px));max-width:none}
+body:not(.admin) #panel{display:none}
+body:not(.admin) main{grid-template-columns:1fr}
 #exitBig{display:none}
 body.big #exitBig{display:inline-flex;align-items:center}
 @media(prefers-reduced-motion:reduce){#card{animation:none}}
@@ -89,7 +91,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
   <section id="panel">
     <div>
       <h2>ตั้งค่ากงล้อ</h2>
-      <p class="note">ทุกอย่างบันทึกไว้ในเครื่องนี้ เปิดหน้าใหม่ก็ยังอยู่</p>
+      <p class="note">ส่วนตั้งค่านี้เห็นเฉพาะเจ้าของหน้า คนที่ได้ลิงก์จะเห็นแค่กงล้อกับปุ่มหมุน</p>
       <label class="f">ชื่องาน (แสดงด้านบนและกลางกงล้อ)
         <input type="text" id="title" maxlength="40">
       </label>
@@ -140,7 +142,24 @@ const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,so
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.items))S=defaults();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let isAdmin=false,db=null,lastSent='',qT=0,busy=false,again=false,pendingCfg=null;
+const norm=d=>({title:String(d?.title??'').slice(0,40),removeWon:!!d?.removeWon,items:(Array.isArray(d?.items)?d.items:[]).slice(0,40).map(x=>({id:String(x?.id||'').slice(0,40),name:String(x?.name??'').slice(0,60),sub:String(x?.sub??'').slice(0,60),icon:String(x?.icon||'none').slice(0,12),rep:!!x?.rep}))});
+function push(){
+  if(!isAdmin||!db)return;
+  if(busy){again=true;return}
+  const cfg=norm(S),s=JSON.stringify(cfg);if(s===lastSent)return;
+  busy=true;lastSent=s;
+  Promise.resolve(db.doc('config/wheel').set(cfg)).catch(()=>{lastSent='';say('บันทึกให้คนอื่นเห็นไม่สำเร็จ ลองแก้อีกครั้ง')}).finally(()=>{busy=false;if(again){again=false;push()}});
+}
+const save=()=>{saveLocal();clearTimeout(qT);qT=setTimeout(push,700)};
+function applyCfg(d){
+  if(spinning||!$('ov').hidden){pendingCfg=d;return}
+  const c=norm(d),out=new Set(S.items.filter(i=>i.out).map(i=>i.id));
+  S.title=c.title;S.removeWon=c.removeWon;
+  S.items=c.items.map(x=>({...x,id:x.id||uid(),out:out.has(x.id)}));
+  saveLocal();all();
+}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const undoStack=[];
@@ -279,6 +298,7 @@ function closePop(){
   const w=winner;winner=null;spinning=false;
   if(w&&S.removeWon&&!w.rep){const it=S.items.find(x=>x.id===w.id);if(it){snap();it.out=true;save();renderRows()}}
   drawWheel();$('spin').focus();
+  if(pendingCfg){const d=pendingCfg;pendingCfg=null;applyCfg(d)}
 }
 
 function renderRows(){
@@ -353,6 +373,24 @@ document.addEventListener('keydown',e=>{
   if((e.key===' '||e.key==='Enter')&&!e.target.closest('input,select,textarea,button')){e.preventDefault();spin()}
 });
 all();
+const cl=window.claude;
+if(cl&&cl.use){
+  cl.use('user').then(async u=>{
+    if(!u)return;
+    const own=await Promise.resolve(u.isOwner?.()).catch(()=>false);
+    const ed=own||await Promise.resolve(u.canEdit?.()).catch(()=>false);
+    if(own||ed){isAdmin=true;document.body.classList.add('admin')}
+  }).catch(()=>{});
+  cl.use('db').then(d=>{
+    if(!d)return;db=d;
+    d.doc('config/wheel').onSnapshot(snap=>{
+      if(!snap||!snap.exists||snap.metadata?.hasPendingWrites)return;
+      const data=snap.data(),s=JSON.stringify(norm(data));
+      if(s===lastSent)return;
+      lastSent=s;applyCfg(data);
+    },()=>{});
+  }).catch(()=>{});
+}
 document.fonts&&document.fonts.ready.then(drawWheel);
 }
 </script>
