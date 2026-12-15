@@ -136,9 +136,9 @@ body.big #exitBig{display:inline-flex;align-items:center}
 const KEY='lucky-wheel-v1';
 const ICONS=[['gift','ของขวัญ'],['heart','หัวใจ'],['star','ดาว'],['ticket','บัตร'],['coin','เหรียญ'],['cup','แก้ว'],['bag','กระเป๋า'],['retry','ลองใหม่'],['none','ไม่มีรูป']];
 const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const g=(n,s)=>({id:uid(),name:'หมายเลข '+n,sub:s,icon:'gift',rep:false,out:false});
-const c=()=>({id:uid(),name:'รางวัลปลอบใจ',sub:'',icon:'heart',rep:true,out:false});
-const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,sound:true,history:[],items:[g(1,'ของเจ้านาย'),c(),g(2,'ของอานา'),c(),g(3,'ของเอิร์น'),c(),g(4,'ของน้องข้าว'),c()]});
+const g=(n,s)=>({id:'g'+n,name:'หมายเลข '+n,sub:s,icon:'gift',rep:false,out:false});
+const c=n=>({id:'c'+n,name:'รางวัลปลอบใจ',sub:'',icon:'heart',rep:true,out:false});
+const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,sound:true,history:[],items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4)]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.items))S=defaults();
@@ -374,7 +374,10 @@ document.addEventListener('keydown',e=>{
 });
 all();
 const cl=window.claude;
-if(cl&&cl.use){
+if(!(cl&&cl.use)){
+  const chk=()=>{const a=location.hash==='#admin';isAdmin=a;document.body.classList.toggle('admin',a);if(!a)applyCfg(defaults())};
+  addEventListener('hashchange',chk);chk();
+}else{
   cl.use('user').then(async u=>{
     if(!u)return;
     const own=await Promise.resolve(u.isOwner?.()).catch(()=>false);
