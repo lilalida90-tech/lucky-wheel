@@ -550,7 +550,7 @@ document.addEventListener('keydown',e=>{
   function place(t){
     const r=wrapRect(),span=Math.max(120,r.height+80),top=r.top-30;
     sy=(sy+0)%span;
-    const x=Math.max(6,r.left-6)+Math.sin(t/1700+sph)*14+10,y=top+sy;
+    const x=Math.max(6,r.left-2)+8,y=r.top+r.height*.35;   // อยู่กับที่ ไม่ลอย
     sf.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';
   }
   function live(){return !armed&&!!bossItem()}
