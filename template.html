@@ -122,6 +122,11 @@ body.big #exitBig{display:inline-flex;align-items:center}
       <ol id="qrows" class="qrows"></ol>
       <div class="bar" style="margin-top:8px"><button id="qadd" type="button">เพิ่มคน</button></div>
       <div id="qsavebar"><p id="qdirty" class="note" hidden>⚠ มีการแก้ที่ยังไม่ได้บันทึก</p><button id="qsave" type="button" class="main">บันทึกการตั้งค่า</button><p id="qsum" class="note"></p></div>
+      <h2 style="margin-top:14px">เปิดหน้าหมุนบนเครื่อง/เบราว์เซอร์อื่น</h2>
+      <p class="note">ค่าที่ตั้งเก็บในเบราว์เซอร์นี้เท่านั้น ถ้าจะหมุนบนเครื่องอื่น (เช่น คอมที่ฉายจอ) หรือเบราว์เซอร์อื่น ให้กดสร้างลิงก์ แล้วเปิดลิงก์นั้นบนเครื่องนั้นครั้งเดียว ค่าจะถูกนำเข้าให้เอง (ลิงก์มีค่าที่ตั้งฝังอยู่ ห้ามส่งให้คนที่จะหมุน)</p>
+      <div class="bar"><button id="mklink" type="button" class="main">สร้างลิงก์หน้าหมุน (พร้อมค่าที่บันทึกไว้)</button></div>
+      <textarea id="linkOut" rows="3" readonly hidden></textarea>
+      <div class="bar"><button id="cpLink" type="button" hidden>คัดลอกลิงก์</button></div>
       <div class="bar"><button id="qreset" type="button">เริ่มใหม่ (ล้างโควต้า + คืนช่องที่ออกแล้ว)</button></div>
     </div>
 
@@ -181,6 +186,23 @@ fixS();
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let isAdmin=false,db=null,lastSent='',qT=0,busy=false,again=false,pendingCfg=null;
 const norm=d=>({title:String(d?.title??'').slice(0,40),removeWon:!!d?.removeWon,c1:d?.c1!==false,items:(Array.isArray(d?.items)?d.items:[]).slice(0,40).map(x=>({id:String(x?.id||'').slice(0,40),name:String(x?.name??'').slice(0,60),sub:String(x?.sub??'').slice(0,60),icon:String(x?.icon||'none').slice(0,12),rep:!!x?.rep}))});
+
+// ---------- ย้ายค่าที่ตั้งไปเครื่องอื่นด้วยลิงก์ (ฝังในส่วน # ของลิงก์ ไม่ถูกส่งไปเซิร์ฟเวอร์) ----------
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
+function applyHash(){
+  const m=location.hash.match(/^#c=([A-Za-z0-9_-]+)$/);if(!m)return;
+  try{
+    const d=b64d(m[1]),c=norm(d);
+    if(!c.items.length)return;
+    S=defaults();S.title=c.title;S.removeWon=c.removeWon;S.c1=c.c1;S.items=c.items.map(x=>({...x,id:x.id||uid(),out:false,used:false}));
+    if(Array.isArray(d.queueAll))S.queueAll=d.queueAll.map(x=>String(x).slice(0,120)).slice(0,40);
+    S.quota=Math.max(1,Math.min(5,+d.quota||2));S.music=d.music!==false;S.rot=null;S.spun={};S.fin={};S.got={};
+    fixS();saveLocal();
+  }catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+}
+applyHash();
 function push(){
   if(!isAdmin||!db)return;
   if(busy){again=true;return}
@@ -522,6 +544,15 @@ $('qsave').onclick=()=>{
   const d=new Date();say('บันทึกการตั้งค่าแล้ว ✓ '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
   $('qsum').textContent=qSummary();
 };
+$('mklink').onclick=()=>{
+  if(dirty()){say('มีการแก้ที่ยังไม่ได้บันทึก กด "บันทึกการตั้งค่า" ก่อน');return}
+  const c=norm(S),o={...c,queueAll:S.queueAll,quota:S.quota,music:S.music!==false};
+  const base=location.href.replace(/admin\.html.*$/,'').replace(/[?#].*$/,'');
+  const url=base+'#c='+b64e(o);
+  const t=$('linkOut');t.hidden=false;t.value=url;$('cpLink').hidden=false;t.focus();t.select();
+  say('สร้างลิงก์แล้ว เปิดบนเครื่องที่จะหมุนครั้งเดียว');
+};
+$('cpLink').onclick=()=>{const t=$('linkOut');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>say('คัดลอกลิงก์แล้ว'),()=>{try{document.execCommand('copy');say('คัดลอกลิงก์แล้ว')}catch(e){say('คัดลอกไม่ได้ กดค้างที่ช่องแล้วเลือกคัดลอก')}})};
 addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 $('rows').addEventListener('change',()=>renderQ());
 $('qreset').onclick=()=>{if(dirty()){say('มีการแก้ที่ยังไม่ได้บันทึก กด "บันทึกการตั้งค่า" ก่อน');return}snap();S.items.forEach(x=>{x.out=false;x.used=false});clearPeople();save();all();say('เริ่มใหม่ ล้างโควต้าและคืนช่องครบแล้ว')};
