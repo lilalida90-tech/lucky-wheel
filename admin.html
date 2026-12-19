@@ -165,11 +165,14 @@ const QN=['อานา','เจ้านาย','เอิร์น','ข้า
 const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,c1:true,v:3,music:true,quota:2,spun:{},fin:{},got:{},rot:[...QN],queueAll:[...QN],sound:true,history:[],items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4)]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!Array.isArray(S.items))S=defaults();
-if(S.c1===undefined)S.c1=true;
-if(S.v!==3){S.v=3;S.music=true;S.quota=S.quota||2;if(!Array.isArray(S.queueAll)||S.v===undefined)S.queueAll=[...QN];S.spun={};S.fin={};S.got={};S.rot=null}
-if(!Array.isArray(S.queueAll))S.queueAll=[...QN];
-S.spun=S.spun||{};S.fin=S.fin||{};S.got=S.got||{};if(S.music===undefined)S.music=true;S.quota=Math.max(1,Math.min(5,+S.quota||2));
+function fixS(){
+  if(!S||!Array.isArray(S.items))S=defaults();
+  if(S.c1===undefined)S.c1=true;
+  if(S.v!==3){S.v=3;S.music=true;S.quota=S.quota||2;if(!Array.isArray(S.queueAll)||S.v===undefined)S.queueAll=[...QN];S.spun={};S.fin={};S.got={};S.rot=null}
+  if(!Array.isArray(S.queueAll))S.queueAll=[...QN];
+  S.spun=S.spun||{};S.fin=S.fin||{};S.got=S.got||{};if(S.music===undefined)S.music=true;S.quota=Math.max(1,Math.min(5,+S.quota||2));
+}
+fixS();
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let isAdmin=false,db=null,lastSent='',qT=0,busy=false,again=false,pendingCfg=null;
 const norm=d=>({title:String(d?.title??'').slice(0,40),removeWon:!!d?.removeWon,c1:d?.c1!==false,items:(Array.isArray(d?.items)?d.items:[]).slice(0,40).map(x=>({id:String(x?.id||'').slice(0,40),name:String(x?.name??'').slice(0,60),sub:String(x?.sub??'').slice(0,60),icon:String(x?.icon||'none').slice(0,12),rep:!!x?.rep}))});
@@ -345,7 +348,7 @@ const idbDel=async k=>{try{const d=await idb();return await new Promise(ok=>{con
 async function loadMusic(){const b=await idbGet('music');if(mus.au){mus.au.pause();mus.au=null}mus.custom=b?URL.createObjectURL(b):null;if($('musName'))$('musName').textContent=b?'ใช้ไฟล์ของคุณ: '+(b.name||'เพลงของฉัน'):'ใช้เพลงคริสต์มาสในตัว';if(mus.on){mus.on=false;musStart()}}
 let spinning=false,winner=null,winnerWho='',winnerRaw='';
 function spin(){
-  syncRot();if(!S.rot.length)return;
+  reloadFromStorage();syncRot();if(!S.rot.length)return;
   const L=act();if(spinning||L.length<2)return;
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
   spinning=true;$('spin').disabled=true;
@@ -401,7 +404,25 @@ function closePop(){
     save();renderRows();syncTop()}
   drawWheel();$('spin').focus();
   if(pendingCfg){const d=pendingCfg;pendingCfg=null;applyCfg(d)}
+  if(pendingReload)reloadFromStorage();
 }
+
+
+// ---------- หน้าหมุนกับหน้าตั้งค่าใช้ข้อมูลชุดเดียวกัน (localStorage) ต้องซิงค์กันเสมอ ไม่งั้นหน้าที่เปิดค้างไว้จะเขียนทับค่าอีกหน้า ----------
+let pendingReload=false;
+function reloadFromStorage(){
+  if(spinning||!$('ov').hidden){pendingReload=true;return false}
+  const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.closest('#panel')){pendingReload=true;return false}
+  let j;try{j=JSON.parse(localStorage.getItem(KEY))}catch(e){return false}
+  if(!j||!Array.isArray(j.items))return false;
+  pendingReload=false;
+  if(JSON.stringify(j)===JSON.stringify(S))return false;
+  S=j;fixS();all();return true;
+}
+addEventListener('storage',e=>{if(e.key===KEY)reloadFromStorage()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reloadFromStorage()});
+addEventListener('focus',()=>reloadFromStorage());
+document.addEventListener('focusout',()=>{if(pendingReload)setTimeout(reloadFromStorage,250)});
 
 function renderRows(){
   $('rows').innerHTML=S.items.map(it=>`<li data-id="${esc(it.id)}" class="${it.out?'out':''}">
