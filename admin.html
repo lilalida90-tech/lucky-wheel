@@ -32,12 +32,12 @@ main{display:grid;min-height:100%}
 #who button:disabled{opacity:.4}
 #who.nudge{animation:nudge .5s}
 #who.dots{gap:16px;margin-top:4px;max-width:none}
-#who.dots button{width:12px;height:12px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.36);position:relative;font-size:0}
+#who.dots button{width:12px;height:12px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.06);position:relative;font-size:0;transition:background .2s}
 #who.dots button::before{content:'';position:absolute;inset:-14px;border-radius:50%}
-#who.dots button.on{background:#fff;box-shadow:0 0 8px 2px rgba(255,255,255,.7)}
-#who.dots button:disabled{opacity:.14}
+#who.dots button.on{background:rgba(255,255,255,.17)}
+#who.dots button:disabled{background:rgba(255,255,255,.03)}
 @keyframes nudge{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-#musHint{margin:0;color:#fff;font-weight:700;font-size:clamp(13px,2vw,16px);background:rgba(255,255,255,.18);padding:4px 14px;border-radius:999px}
+#musHint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:7;margin:0;color:#fff;white-space:nowrap;font-weight:700;font-size:clamp(13px,2vw,16px);background:rgba(255,255,255,.18);padding:4px 14px;border-radius:999px}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 #sf{position:fixed;left:0;top:0;width:10px;height:10px;border-radius:50%;padding:0;min-height:0;border:0;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(255,255,255,.55) 55%,rgba(214,236,255,.22) 100%);box-shadow:0 0 5px 1px rgba(255,255,255,.55),0 0 1px rgba(200,230,255,.9);z-index:6;opacity:.8;animation:sfShine 3.1s ease-in-out infinite;will-change:transform;cursor:default;-webkit-tap-highlight-color:transparent}
 #sf::before{content:'';position:absolute;inset:-12px;border-radius:50%}
@@ -637,7 +637,7 @@ $('spSub').oninput=e=>{S.sp.sub=e.target.value;save()};
 $('spN').onchange=e=>{S.sp.n=Math.max(1,Math.min(5,+e.target.value||1));e.target.value=S.sp.n;save()};
 $('cpBoard').onclick=()=>{const t=boardRows().map(r=>r.n+' → '+r.t).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('คัดลอกสรุปแล้ว'),()=>say('คัดลอกไม่ได้ในเครื่องนี้'))};
 $('pk').onchange=e=>{S.pick=e.target.checked;S.cur='';save();drawWheel()};
-$('who').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b||spinning||b.disabled)return;S.cur=b.dataset.n;saveLocal();drawWheel()});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b||spinning||b.disabled)return;S.cur=b.dataset.n;saveLocal();drawWheel();if(MODE==='spin'&&S.dots!==false){try{navigator.vibrate&&navigator.vibrate(18)}catch(x){}}});
 const giftKeys=()=>S.items.filter(x=>!x.rep&&!hiddenItem(x)).map(x=>({k:(x.sub||x.name).trim(),l:x.name+(x.sub?' · '+x.sub:'')})).filter(x=>x.k);
 const clean=t=>String(t||'').replace(/[>!#@\n]/g,'').trim();
 const lineOf=(n,f,b,r,fi)=>clean(n)+(f?' > '+clean(f):'')+(b?' ! '+clean(b):'')+(r?' # '+r:'')+(fi?' @ '+fi:'');
