@@ -22,14 +22,6 @@ main{display:grid;min-height:100%}
 #stage h1{margin:0;font-size:clamp(26px,4.4vw,46px);line-height:1.05;font-weight:800;text-align:center}
 #wrap{width:min(100%,620px);aspect-ratio:1/1.02;position:relative}
 #wheel{width:100%;height:100%;display:block;cursor:pointer;filter:drop-shadow(0 14px 22px rgba(60,0,8,.45))}
-#who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:min(92vw,620px)}
-#who .lab{width:100%;text-align:center;font-weight:700;color:#fff;font-size:clamp(15px,2.4vw,20px)}
-#who button{background:rgba(255,255,255,.16);color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:999px;min-height:48px;padding:0 20px;font-size:clamp(16px,2.6vw,22px);font-weight:800}
-#who button small{display:block;font-size:.62em;font-weight:600;opacity:.9}
-#who button.on{background:#fff;color:var(--red);border-color:#fff}
-#who button:disabled{opacity:.4}
-#who.nudge{animation:nudge .5s}
-@keyframes nudge{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 #spin{background:#fff;color:var(--red);font-size:clamp(22px,3vw,30px);font-weight:800;min-height:64px;padding:0 56px;border-radius:999px;box-shadow:0 6px 0 #f0c9ce,0 10px 24px rgba(60,0,8,.35)}
 #spin:active{transform:translateY(3px);box-shadow:0 3px 0 #f0c9ce}
 #spin:disabled{opacity:.6;cursor:default}
@@ -93,12 +85,12 @@ body.big #exitBig{display:inline-flex;align-items:center}
   <section id="stage">
     <div id="tools">
       <button id="snd" type="button">เสียง: เปิด</button>
+      <button id="mus" type="button">เพลง: เปิด</button>
       <button id="bigBtn" type="button">จอใหญ่</button>
       <button id="exitBig" type="button">ออกจากจอใหญ่</button>
     </div>
     <h1 id="head">จับฉลาก 25 ธ.ค.</h1>
     <div id="wrap"><svg id="wheel" viewBox="-560 -585 1120 1145" role="img" aria-label="กงล้อรางวัล"></svg></div>
-    <div id="who" role="group" aria-label="เลือกชื่อของคุณก่อนหมุน"></div>
     <button id="spin" type="button">หมุน!</button>
     <p id="left"></p>
   </section>
@@ -106,17 +98,22 @@ body.big #exitBig{display:inline-flex;align-items:center}
   <section id="panel">
     <div>
       <h2>ตั้งค่ากงล้อ</h2>
-      <p class="note">ส่วนตั้งค่านี้เห็นเฉพาะเจ้าของหน้า คนที่ได้ลิงก์จะเห็นแค่กงล้อกับปุ่มหมุน</p>
+      <p class="note"><b>หน้านี้คือหน้าตั้งค่า</b> ห้ามแชร์ลิงก์นี้ ลิงก์ที่ให้คนอื่นเปิดหมุน: <b id="spinLink"></b> (ค่าที่ตั้งเก็บในเครื่องและเบราว์เซอร์นี้ ต้องเปิดหน้าหมุนจริงบนเครื่องเดียวกัน)</p>
+      <p class="note" hidden>ส่วนตั้งค่านี้เห็นเฉพาะเจ้าของหน้า คนที่ได้ลิงก์จะเห็นแค่กงล้อกับปุ่มหมุน</p>
       <label class="f">ชื่องาน (แสดงด้านบนและกลางกงล้อ)
         <input type="text" id="title" maxlength="40">
       </label>
       <label class="chk"><input type="checkbox" id="rm"> เอาของขวัญที่ออกแล้วออกจากกงล้อ</label>
       <label class="chk"><input type="checkbox" id="c1"> รางวัลปลอบใจออกได้ครั้งเดียวต่อช่อง (ช่องที่ออกแล้วเป็นสีเทา ไม่ออกซ้ำ ไม่หมุนวนไม่จบ)</label>
-      <h2 style="margin-top:14px">รายชื่อคนหมุน</h2>
+      <h2 style="margin-top:14px">เพลงประกอบ</h2>
+      <p class="note">เพลงในตัวเป็นทำนองคริสต์มาสสาธารณสมบัติ (Jingle Bells, We Wish You a Merry Christmas, Silent Night) อยากใช้ไฟล์เพลงของตัวเองอัปโหลดได้ (ใช้เฉพาะไฟล์ที่มีสิทธิ์ใช้งาน) ไฟล์อยู่ในเครื่องนี้เท่านั้น</p>
+      <div class="bar"><label class="main" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;background:var(--red);color:#fff;font-weight:600">เลือกไฟล์เพลง<input type="file" id="musFile" accept="audio/*" hidden></label><button id="musDel" type="button">กลับไปใช้เพลงในตัว</button></div>
+      <p class="note" id="musName"></p>
+      <h2 style="margin-top:14px">ใครหมุนได้ของใคร</h2>
       <label class="f">โควต้าหมุนต่อคน (รอบ) ได้ของขวัญแล้วจบ ได้ปลอบใจ หมุนใหม่ได้จนโควต้าหมด
         <input type="number" id="qt" min="1" max="5" step="1">
       </label>
-      <p class="note">แต่ละคนเลือกชื่อตัวเองบนหน้ากงล้อก่อนหมุน ตั้งเงื่อนไขของแต่ละคนได้เอง (คนอื่นมองไม่เห็นในหน้าที่แชร์): <b>ห้ามได้</b> = กงล้อจะไม่ให้ช่องนั้นกับคนนี้ (เช่น ห้ามได้ของตัวเอง) / <b>กำหนดให้ได้</b> = หมุนแล้วหยุดที่ช่องนั้นเสมอ (ถ้ายังไม่ออก) ถ้ากำหนด การออกผลจะไม่สุ่มสำหรับคนนี้</p>
+      <p class="note">เรียงตามคิวที่จะหมุน (คนที่ 1 ก่อน ได้ปลอบใจแล้วต่อท้ายคิวถ้ายังมีโควต้า) หน้าหมุนจริงจะไม่แสดงชื่อเลย (คนอื่นมองไม่เห็นในหน้าที่แชร์): <b>ห้ามได้ของ</b> = กงล้อจะไม่ให้ช่องนั้นกับคนนี้ (เช่น ห้ามได้ของตัวเอง) / <b>ให้ได้ของ</b> = หมุนแล้วหยุดที่ช่องนั้นเสมอ (ถ้ายังไม่ออก) ถ้ากำหนด ผลจะไม่สุ่มสำหรับคนนี้</p>
       <ol id="qrows" class="qrows"></ol>
       <div class="bar" style="margin-top:8px"><button id="qadd" type="button" class="main">เพิ่มคน</button></div>
       <div class="bar"><button id="qreset" type="button">เริ่มใหม่ (ล้างโควต้า + คืนช่องที่ออกแล้ว)</button></div>
@@ -157,20 +154,21 @@ body.big #exitBig{display:inline-flex;align-items:center}
 
 <script>
 {
+const MODE='spin';
 const KEY='lucky-wheel-v1';
 const ICONS=[['gift','ของขวัญ'],['heart','หัวใจ'],['star','ดาว'],['ticket','บัตร'],['coin','เหรียญ'],['cup','แก้ว'],['bag','กระเป๋า'],['retry','ลองใหม่'],['none','ไม่มีรูป']];
 const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const g=(n,s)=>({id:'g'+n,name:'หมายเลข '+n,sub:s,icon:'gift',rep:false,out:false});
 const c=n=>({id:'c'+n,name:'รางวัลปลอบใจ',sub:'',icon:'heart',rep:true,out:false});
 const QN=['อานา','เจ้านาย','เอิร์น','ข้าว'];
-const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,c1:true,v:2,quota:2,spun:{},fin:{},got:{},cur:'',queueAll:[...QN],sound:true,history:[],items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4)]});
+const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,c1:true,v:3,music:true,quota:2,spun:{},fin:{},got:{},rot:[...QN],queueAll:[...QN],sound:true,history:[],items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4)]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.items))S=defaults();
 if(S.c1===undefined)S.c1=true;
-if(S.v!==2){S.v=2;S.queueAll=[...QN];S.quota=2;S.spun={};S.fin={};S.got={};S.cur=''}
+if(S.v!==3){S.v=3;S.music=true;S.quota=S.quota||2;if(!Array.isArray(S.queueAll)||S.v===undefined)S.queueAll=[...QN];S.spun={};S.fin={};S.got={};S.rot=null}
 if(!Array.isArray(S.queueAll))S.queueAll=[...QN];
-S.spun=S.spun||{};S.fin=S.fin||{};S.got=S.got||{};S.quota=Math.max(1,Math.min(5,+S.quota||2));
+S.spun=S.spun||{};S.fin=S.fin||{};S.got=S.got||{};if(S.music===undefined)S.music=true;S.quota=Math.max(1,Math.min(5,+S.quota||2));
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let isAdmin=false,db=null,lastSent='',qT=0,busy=false,again=false,pendingCfg=null;
 const norm=d=>({title:String(d?.title??'').slice(0,40),removeWon:!!d?.removeWon,c1:d?.c1!==false,items:(Array.isArray(d?.items)?d.items:[]).slice(0,40).map(x=>({id:String(x?.id||'').slice(0,40),name:String(x?.name??'').slice(0,60),sub:String(x?.sub??'').slice(0,60),icon:String(x?.icon||'none').slice(0,12),rep:!!x?.rep}))});
@@ -217,11 +215,7 @@ const act=()=>S.items.filter(i=>!i.out);
 function parseQ(l){const t=String(l||'');const m=t.match(/^\s*([^>!]*?)\s*(?:>\s*([^!]*?))?\s*(?:!\s*(.*))?\s*$/)||[];return{raw:t,name:(m[1]||t).trim(),force:(m[2]||'').trim(),ban:(m[3]||'').split(',').map(x=>x.trim()).filter(Boolean)}}
 const qLeft=n=>Math.max(0,(S.quota||2)-(S.spun[n]||0));
 const people=()=>(S.queueAll||[]).map(parseQ);
-function renderWho(){
-  const el=$('who');if(!el)return;const P=people(),open=P.filter(p=>!S.fin[p.name]);
-  if(S.cur&&!open.some(p=>p.name===S.cur))S.cur='';
-  el.innerHTML=open.length?`<div class="lab">${S.cur?'ตอนนี้: '+esc(S.cur):'เลือกชื่อของคุณก่อนหมุน'}</div>`+P.map(p=>`<button type="button" data-n="${esc(p.name)}" class="${S.cur===p.name?'on':''}"${S.fin[p.name]||spinning?' disabled':''}>${esc(p.name)}<small>${S.fin[p.name]?'เสร็จแล้ว ✓':'เหลือ '+qLeft(p.name)+' รอบ'}</small></button>`).join(''):'<div class="lab">ทุกคนหมุนครบแล้ว 🎉</div>';
-}
+function syncRot(){const names=people().map(p=>p.name).filter(Boolean);S.rot=(Array.isArray(S.rot)?S.rot:[]).filter(n=>names.includes(n)&&!S.fin[n]);names.forEach(n=>{if(!S.fin[n]&&!S.rot.includes(n))S.rot.push(n)})}
 const hit=(x,k)=>(x.name+' '+(x.sub||'')).includes(k);
 function split(t){
   const sp=[...t.matchAll(/ /g)].map(m=>m.index);
@@ -257,10 +251,10 @@ function drawWheel(){
       <path d="M-50 -578Q0 -594 50 -578L6 -446Q0 -436 -6 -446Z" fill="#c8102e" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
       <circle cx="0" cy="-548" r="12" fill="#fff"/>
     </g>`;
-  const gl=S.items.filter(i=>!i.rep&&!i.out).length;
-  $('left').textContent=!n?'เพิ่มช่องด้านล่างก่อนหมุน':gl===0?'ของขวัญออกครบแล้ว 🎉':(S.cur?`${S.cur} · โควต้าเหลือ ${qLeft(S.cur)} รอบ`:'เลือกชื่อของคุณก่อนหมุน')+` · ของขวัญเหลือ ${gl} ชิ้น`;
-  $('spin').disabled=spinning||n<2||gl===0||!act().some(x=>!x.used)||!S.cur;
-  renderWho();
+  syncRot();
+  const gl=S.items.filter(i=>!i.rep&&!i.out).length,cur=S.rot[0];
+  $('left').textContent=!n?(MODE==='admin'?'เพิ่มช่องด้านล่างก่อนหมุน':''):gl===0?'ของขวัญออกครบแล้ว 🎉':!cur?'ทุกคนหมุนครบแล้ว 🎉':MODE==='admin'?`(เห็นเฉพาะหน้าตั้งค่า) ถึงคิว: ${cur} · เหลือ ${qLeft(cur)} รอบ · ของขวัญเหลือ ${gl} ชิ้น`:'';
+  $('spin').disabled=spinning||n<2||gl===0||!act().some(x=>!x.used)||!cur;
 }
 function seg(it,a,st,fg){
   const name=it.name||' ',sub=it.sub||'';
@@ -295,15 +289,68 @@ function beep(f,d,v){
   try{const t=ac.currentTime,o=ac.createOscillator(),gn=ac.createGain();o.type='triangle';o.frequency.value=f;gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}
 }
 
+
+// ---------- เพลงคริสต์มาส: ทำนองสาธารณสมบัติ สังเคราะห์ด้วย WebAudio (หรือไฟล์ของผู้ใช้เอง) ----------
+const NT={C4:261.63,D4:293.66,E4:329.63,F4:349.23,'F#4':369.99,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99};
+const J=(n,b)=>[n,b];
+const TUNES=[
+ {bpm:132,seq:[J('E4',1),J('E4',1),J('E4',2),J('E4',1),J('E4',1),J('E4',2),J('E4',1),J('G4',1),J('C4',1.5),J('D4',.5),J('E4',4),
+   J('F4',1),J('F4',1),J('F4',1.5),J('F4',.5),J('F4',1),J('E4',1),J('E4',1),J('E4',.5),J('E4',.5),J('E4',1),J('D4',1),J('D4',1),J('E4',1),J('D4',2),J('G4',2),
+   J('E4',1),J('E4',1),J('E4',2),J('E4',1),J('E4',1),J('E4',2),J('E4',1),J('G4',1),J('C4',1.5),J('D4',.5),J('E4',4),
+   J('F4',1),J('F4',1),J('F4',1.5),J('F4',.5),J('F4',1),J('E4',1),J('E4',1),J('E4',.5),J('E4',.5),J('G4',1),J('G4',1),J('F4',1),J('D4',1),J('C4',4)]},
+ {bpm:150,seq:[J('D4',1),J('G4',1),J('G4',.5),J('A4',.5),J('G4',.5),J('F#4',.5),J('E4',1),J('E4',1),J('E4',1),J('A4',1),J('A4',.5),J('B4',.5),J('A4',.5),J('G4',.5),J('F#4',1),J('D4',1),J('D4',1),
+   J('B4',1),J('B4',.5),J('C5',.5),J('B4',.5),J('A4',.5),J('G4',1),J('E4',1),J('D4',.5),J('D4',.5),J('E4',1),J('A4',1),J('F#4',1),J('G4',3),J('R',1)]},
+ {bpm:80,seq:[J('G4',.75),J('A4',.25),J('G4',.5),J('E4',1.5),J('G4',.75),J('A4',.25),J('G4',.5),J('E4',1.5),J('D5',1),J('D5',.5),J('B4',1.5),J('C5',1),J('C5',.5),J('G4',1.5),
+   J('A4',1),J('A4',.5),J('C5',.75),J('B4',.25),J('A4',.5),J('G4',.75),J('A4',.25),J('G4',.5),J('E4',1.5),J('A4',1),J('A4',.5),J('C5',.75),J('B4',.25),J('A4',.5),J('G4',.75),J('A4',.25),J('G4',.5),J('E4',1.5),
+   J('D5',1),J('D5',.5),J('F5',.75),J('D5',.25),J('B4',.5),J('C5',1.5),J('E5',1.5),J('C5',.75),J('G4',.5),J('E4',.75),J('G4',.5),J('F4',.75),J('D4',.5),J('C4',3),J('R',1.5)]}
+];
+const mus={on:false,t:0,i:0,k:0,out:null,au:null,custom:null};
+function ensureAC(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}return ac}
+function musOut(){
+  if(mus.out)return mus.out;
+  const g=ac.createGain();g.gain.value=.11;const d=ac.createDelay(1);d.delayTime.value=.27;const fb=ac.createGain();fb.gain.value=.28;
+  g.connect(ac.destination);g.connect(d);d.connect(fb);fb.connect(d);d.connect(ac.destination);return mus.out=g;
+}
+function musNote(f,t,d){
+  const o=ac.createOscillator(),o2=ac.createOscillator(),e=ac.createGain();
+  o.type='sine';o.frequency.value=f;o2.type='triangle';o2.frequency.value=f*2;
+  const g2=ac.createGain();g2.gain.value=.22;
+  e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(.9,t+.015);e.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.25,d*1.5));
+  o.connect(e);o2.connect(g2);g2.connect(e);e.connect(musOut());o.start(t);o2.start(t);o.stop(t+d*1.6+.1);o2.stop(t+d*1.6+.1);
+}
+function musLoop(){
+  if(!mus.on||mus.au||!ac)return;
+  while(mus.t<ac.currentTime+.7){
+    const tn=TUNES[mus.k],n=tn.seq[mus.i],d=n[1]*60/tn.bpm;
+    if(n[0]!=='R')musNote(NT[n[0]],Math.max(mus.t,ac.currentTime),d);
+    mus.t+=d;mus.i++;
+    if(mus.i>=tn.seq.length){mus.i=0;mus.k=(mus.k+1)%TUNES.length;mus.t+=.8}
+  }
+  setTimeout(musLoop,200);
+}
+function musStart(){
+  if(!S.music||mus.on)return;
+  mus.on=true;
+  if(mus.custom){if(!mus.au){mus.au=new Audio(mus.custom);mus.au.loop=true}mus.au.volume=.6;mus.au.play().catch(()=>{});return}
+  if(!ensureAC())return;mus.t=ac.currentTime+.1;musLoop();
+}
+function musStop(){mus.on=false;if(mus.au){mus.au.pause()}}
+function musSync(){$('mus').textContent='เพลง: '+(S.music?'เปิด':'ปิด');if(S.music)musStart();else musStop()}
+// เก็บไฟล์เพลงของผู้ใช้ใน IndexedDB (เฉพาะเครื่องนี้)
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('lucky-wheel',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const idbGet=async k=>{try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}};
+const idbPut=async(k,v)=>{const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})};
+const idbDel=async k=>{try{const d=await idb();return await new Promise(ok=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=ok;t.onerror=ok})}catch(e){}};
+async function loadMusic(){const b=await idbGet('music');if(mus.au){mus.au.pause();mus.au=null}mus.custom=b?URL.createObjectURL(b):null;if($('musName'))$('musName').textContent=b?'ใช้ไฟล์ของคุณ: '+(b.name||'เพลงของฉัน'):'ใช้เพลงคริสต์มาสในตัว';if(mus.on){mus.on=false;musStart()}}
 let spinning=false,winner=null,winnerWho='',winnerRaw='';
 function spin(){
-  if(!S.cur){const w=$('who');if(w){w.classList.remove('nudge');void w.offsetWidth;w.classList.add('nudge')}return}
+  syncRot();if(!S.rot.length)return;
   const L=act();if(spinning||L.length<2)return;
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
   spinning=true;$('spin').disabled=true;
   const pool=L.filter(x=>!x.used);if(!pool.length){spinning=false;drawWheel();return}
-  const n=L.length,st=360/n;const pq=people().find(p=>p.name===S.cur)||parseQ(S.cur);winnerRaw=S.cur;winnerWho=S.cur;
-  const gifts=S.items.filter(x=>!x.rep&&!x.out),ppl=people().filter(p=>!S.fin[p.name]&&p.name!==S.cur);
+  const n=L.length,st=360/n;const cur=S.rot[0],pq=people().find(p=>p.name===cur)||parseQ(cur);winnerRaw=cur;winnerWho=cur;
+  const gifts=S.items.filter(x=>!x.rep&&!x.out),ppl=people().filter(p=>!S.fin[p.name]&&p.name!==cur);
   const feas=(P,G)=>{if(!P.length)return true;const [p,...rest]=P;return G.some((g,k)=>!p.ban.some(b=>hit(g,b))&&feas(rest,G.filter((_,j)=>j!==k)))};
   const okBan=x=>x.rep||!pq.ban.some(b=>hit(x,b));
   let allow=pool.filter(x=>x.rep||(okBan(x)&&feas(ppl,gifts.filter(g=>g.id!==x.id))));
@@ -336,10 +383,10 @@ function done(){
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,.12),i*110));
   const fg='#c8102e';
   $('resIcon').innerHTML=icon(w.icon,fg)||icon('star',fg);
-  const who=winnerWho?winnerWho+' ':'';
-  $('resHead').textContent=w.icon==='retry'?'อีกนิดเดียว!':w.rep?who+'ได้รางวัลปลอบใจ':who+'ยินดีด้วย ได้รางวัล';
+  const tag=MODE==='admin'&&winnerWho?winnerWho+' · ':'';
+  $('resHead').textContent=w.icon==='retry'?'อีกนิดเดียว!':w.rep?tag+'ได้รางวัลปลอบใจ':tag+'ยินดีด้วย ได้รางวัล';
   $('resName').textContent=w.name;
-  $('resSub').textContent=w.rep&&winnerWho?(qLeft(winnerWho)-1>0?'ช่องนี้ใช้แล้ว · คุณเหลือโควต้าอีก '+(qLeft(winnerWho)-1)+' รอบ':'ช่องนี้ใช้แล้ว · ใช้โควต้าครบแล้ว'):(w.sub||'');
+  $('resSub').textContent=w.rep&&winnerWho?(qLeft(winnerWho)-1>0?'ได้สิทธิ์หมุนอีก '+(qLeft(winnerWho)-1)+' รอบ':'ใช้สิทธิ์หมุนครบแล้ว'):(w.sub||'');
   $('ov').hidden=false;$('ok').focus();
 }
 function closePop(){
@@ -348,8 +395,8 @@ function closePop(){
   const w=winner,who=winnerRaw;winner=null;winnerWho='';winnerRaw='';spinning=false;
   if(w){const it=S.items.find(x=>x.id===w.id);
     if(it){if(!w.rep){if(S.removeWon){snap();it.out=true}}else if(S.c1){snap();it.used=true}}
-    if(who){S.spun[who]=(S.spun[who]||0)+1;if(!w.rep){S.fin[who]=true;S.got[who]=w.sub||w.name}else if(S.spun[who]>=(S.quota||2))S.fin[who]=true}
-    S.cur='';
+    if(who){S.spun[who]=(S.spun[who]||0)+1;let done=false;if(!w.rep){S.fin[who]=true;S.got[who]=w.sub||w.name;done=true}else if(S.spun[who]>=(S.quota||2)){S.fin[who]=true;done=true}
+      if(S.rot[0]===who){S.rot.shift();if(!done)S.rot.push(who)}}
     save();renderRows();syncTop()}
   drawWheel();$('spin').focus();
   if(pendingCfg){const d=pendingCfg;pendingCfg=null;applyCfg(d)}
@@ -420,20 +467,25 @@ function renderQ(){
   const G=giftKeys(),opt=(v)=>G.map(x=>`<option value="${esc(x.k)}"${v===x.k?' selected':''}>${esc(x.l)}</option>`).join('');
   $('qrows').innerHTML=(S.queueAll||[]).map((l,i)=>{const q=parseQ(l);return `<li data-i="${i}">
     <input type="text" class="qn" data-q="name" value="${esc(q.name)}" placeholder="ชื่อ" maxlength="30" aria-label="ชื่อ คนที่ ${i+1}">
-    <label>ห้ามได้<select data-q="ban" aria-label="ห้ามได้"><option value="">ไม่ห้าม</option>${opt(q.ban[0]||'')}</select></label>
-    <label>กำหนดให้ได้<select data-q="force" aria-label="กำหนดให้ได้"><option value="">สุ่มตามปกติ</option>${opt(q.force)}</select></label>
+    <label>ห้ามได้ของ<select data-q="ban" aria-label="ห้ามได้"><option value="">ไม่ห้าม</option>${opt(q.ban[0]||'')}</select></label>
+    <label>ให้ได้ของ<select data-q="force" aria-label="กำหนดให้ได้"><option value="">สุ่มตามปกติ</option>${opt(q.force)}</select></label>
     <div class="qb"><span class="note">คนที่ ${i+1}</span><button type="button" class="lnk" data-a="qdel">ลบคนนี้</button></div></li>`}).join('');
 }
-function setQ(list){S.queueAll=list.slice(0,40);save();drawWheel()}
-function clearPeople(){S.spun={};S.fin={};S.got={};S.cur=''}
+function setQ(list){S.queueAll=list.slice(0,40);syncRot();save();drawWheel()}
+function clearPeople(){S.spun={};S.fin={};S.got={};S.rot=people().map(p=>p.name)}
 $('qt').onchange=e=>{S.quota=Math.max(1,Math.min(5,+e.target.value||2));e.target.value=S.quota;save();drawWheel()};
-$('who').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b||spinning||b.disabled)return;S.cur=b.dataset.n;saveLocal();drawWheel()});
 $('qrows').addEventListener('input',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;const q=parseQ(S.queueAll[i]);const k=e.target.dataset.q;if(k==='name')q.name=e.target.value;if(k==='ban')q.ban=e.target.value?[e.target.value]:[];if(k==='force')q.force=e.target.value;const L=[...S.queueAll];L[i]=lineOf(q.name,q.force,q.ban[0]||'');setQ(L)});
 $('qrows').addEventListener('click',e=>{const b=e.target.closest('button[data-a=qdel]');if(!b)return;const i=+b.closest('li').dataset.i;snap();const L=[...S.queueAll];L.splice(i,1);setQ(L);renderQ()});
 $('qadd').onclick=()=>{snap();setQ([...(S.queueAll||[]),'คนใหม่']);renderQ()};
 $('rows').addEventListener('change',()=>renderQ());
 $('qreset').onclick=()=>{snap();S.items.forEach(x=>{x.out=false;x.used=false});clearPeople();save();all();say('เริ่มใหม่ ล้างโควต้าและคืนช่องครบแล้ว')};
 $('snd').onclick=()=>{S.sound=!S.sound;save();syncTop()};
+$('mus').onclick=()=>{S.music=!S.music;save();musSync()};
+document.addEventListener('pointerdown',()=>{ensureAC();if(S.music)musStart()},{once:true});
+$('musFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{await idbPut('music',f);await loadMusic();say('ใช้ไฟล์เพลงของคุณแล้ว')}catch(x){say('เก็บไฟล์ไม่ได้ ลองไฟล์ที่เล็กลง')}};
+$('musDel').onclick=async()=>{await idbDel('music');await loadMusic();say('กลับไปใช้เพลงในตัวแล้ว')};
+$('spinLink').textContent=location.href.replace(/admin\.html.*$/,'').replace(/[?#].*$/,'');
+loadMusic().then(musSync);
 $('spin').onclick=spin;
 $('wheel').addEventListener('click',spin);
 $('ok').onclick=closePop;
@@ -450,14 +502,14 @@ document.addEventListener('keydown',e=>{
 all();
 const cl=window.claude;
 if(!(cl&&cl.use)){
-  const chk=()=>{const a=location.hash==='#admin';isAdmin=a;document.body.classList.toggle('admin',a);if(!a)applyCfg(defaults())};
-  addEventListener('hashchange',chk);chk();
+  const chk=()=>{isAdmin=MODE==='admin';document.body.classList.toggle('admin',isAdmin)};
+  chk();
 }else{
   cl.use('user').then(async u=>{
     if(!u)return;
     const own=await Promise.resolve(u.isOwner?.()).catch(()=>false);
     const ed=own||await Promise.resolve(u.canEdit?.()).catch(()=>false);
-    if(own||ed){isAdmin=true;document.body.classList.add('admin')}
+    if(MODE==='admin'&&(own||ed)){isAdmin=true;document.body.classList.add('admin')}
   }).catch(()=>{});
   cl.use('db').then(d=>{
     if(!d)return;db=d;
