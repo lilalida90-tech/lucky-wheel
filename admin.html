@@ -23,6 +23,15 @@ main{display:grid;min-height:100%}
 #stage h1{margin:0;font-size:clamp(26px,4.4vw,46px);line-height:1.05;font-weight:800;text-align:center}
 #wrap{width:min(100%,620px);aspect-ratio:1/1.02;position:relative}
 #wheel{width:100%;height:100%;display:block;cursor:pointer;filter:drop-shadow(0 14px 22px rgba(60,0,8,.45))}
+#who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:min(92vw,620px)}
+#who:empty{display:none}
+#who .lab{width:100%;text-align:center;font-weight:700;color:#fff;font-size:clamp(15px,2.4vw,20px)}
+#who button{background:rgba(255,255,255,.16);color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:999px;min-height:48px;padding:0 20px;font-size:clamp(16px,2.6vw,22px);font-weight:800}
+#who button small{display:block;font-size:.62em;font-weight:600;opacity:.9}
+#who button.on{background:#fff;color:var(--red);border-color:#fff}
+#who button:disabled{opacity:.4}
+#who.nudge{animation:nudge .5s}
+@keyframes nudge{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 #spin{background:#fff;color:var(--red);font-size:clamp(22px,3vw,30px);font-weight:800;min-height:64px;padding:0 56px;border-radius:999px;box-shadow:0 6px 0 #f0c9ce,0 10px 24px rgba(60,0,8,.35)}
 #spin:active{transform:translateY(3px);box-shadow:0 3px 0 #f0c9ce}
 #spin:disabled{opacity:.6;cursor:default}
@@ -97,6 +106,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
     </div>
     <h1 id="head">จับฉลาก 25 ธ.ค.</h1>
     <div id="wrap"><svg id="wheel" viewBox="-560 -585 1120 1145" role="img" aria-label="กงล้อรางวัล"></svg></div>
+    <div id="who" role="group" aria-label="เลือกชื่อของคุณก่อนหมุน"></div>
     <button id="spin" type="button">หมุน!</button>
     <p id="left"></p>
   </section>
@@ -110,6 +120,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
         <input type="text" id="title" maxlength="40">
       </label>
       <label class="chk"><input type="checkbox" id="rm"> เอาของขวัญที่ออกแล้วออกจากกงล้อ</label>
+      <label class="chk"><input type="checkbox" id="pk"> ให้ผู้หมุนเลือกชื่อตัวเองบนหน้าหมุนก่อนกดหมุน (แนะนำ ถ้าไม่รู้ว่าใครเป็นคนกด) ถ้าปิด จะหมุนตามคิวโดยไม่ถามชื่อ</label>
       <label class="chk"><input type="checkbox" id="c1"> รางวัลปลอบใจออกได้ครั้งเดียวต่อช่อง (ช่องที่ออกแล้วเป็นสีเทา ไม่ออกซ้ำ ไม่หมุนวนไม่จบ)</label>
       <h2 style="margin-top:14px">เพลงประกอบ</h2>
       <p class="note">เพลงในตัวเป็นทำนองคริสต์มาสสาธารณสมบัติ (Jingle Bells, We Wish You a Merry Christmas, Silent Night) อยากใช้ไฟล์เพลงของตัวเองอัปโหลดได้ (ใช้เฉพาะไฟล์ที่มีสิทธิ์ใช้งาน) ไฟล์อยู่ในเครื่องนี้เท่านั้น</p>
@@ -173,12 +184,14 @@ const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const g=(n,s)=>({id:'g'+n,name:'หมายเลข '+n,sub:s,icon:'gift',rep:false,out:false});
 const c=n=>({id:'c'+n,name:'รางวัลปลอบใจ',sub:'',icon:'heart',rep:true,out:false});
 const QN=['อานา','เจ้านาย','เอิร์น','ข้าว'];
-const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,c1:true,v:3,music:true,quota:2,spun:{},fin:{},got:{},rot:[...QN],queueAll:[...QN],sound:true,history:[],items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4)]});
+const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,c1:true,pick:true,cur:'',v:3,music:true,quota:2,spun:{},fin:{},got:{},rot:[...QN],queueAll:[...QN],sound:true,history:[],items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4)]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function fixS(){
   if(!S||!Array.isArray(S.items))S=defaults();
   if(S.c1===undefined)S.c1=true;
+  if(S.pick===undefined)S.pick=true;
+  if(typeof S.cur!=='string')S.cur='';
   if(S.v!==3){S.v=3;S.music=true;S.quota=S.quota||2;if(!Array.isArray(S.queueAll)||S.v===undefined)S.queueAll=[...QN];S.spun={};S.fin={};S.got={};S.rot=null}
   if(!Array.isArray(S.queueAll))S.queueAll=[...QN];
   S.spun=S.spun||{};S.fin=S.fin||{};S.got=S.got||{};if(S.music===undefined)S.music=true;S.quota=Math.max(1,Math.min(5,+S.quota||2));
@@ -198,7 +211,7 @@ function applyHash(){
     if(!c.items.length)return;
     S=defaults();S.title=c.title;S.removeWon=c.removeWon;S.c1=c.c1;S.items=c.items.map(x=>({...x,id:x.id||uid(),out:false,used:false}));
     if(Array.isArray(d.queueAll))S.queueAll=d.queueAll.map(x=>String(x).slice(0,120)).slice(0,40);
-    S.quota=Math.max(1,Math.min(5,+d.quota||2));S.music=d.music!==false;S.rot=null;S.spun={};S.fin={};S.got={};
+    S.quota=Math.max(1,Math.min(5,+d.quota||2));S.music=d.music!==false;S.pick=d.pick!==false;S.cur='';S.rot=null;S.spun={};S.fin={};S.got={};
     fixS();saveLocal();
   }catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
@@ -247,6 +260,14 @@ const act=()=>S.items.filter(i=>!i.out);
 function parseQ(l){const t=String(l||'');const m=t.match(/^\s*([^>!]*?)\s*(?:>\s*([^!]*?))?\s*(?:!\s*(.*))?\s*$/)||[];return{raw:t,name:(m[1]||t).trim(),force:(m[2]||'').trim(),ban:(m[3]||'').split(',').map(x=>x.trim()).filter(Boolean)}}
 const qLeft=n=>Math.max(0,(S.quota||2)-(S.spun[n]||0));
 const people=()=>(S.queueAll||[]).map(parseQ);
+const curName=()=>S.pick?(S.cur&&!S.fin[S.cur]?S.cur:''):(S.rot[0]||'');
+function renderWho(){
+  const el=$('who');if(!el)return;
+  if(!S.pick){el.innerHTML='';return}
+  const P=people().filter(p=>p.name),open=P.filter(p=>!S.fin[p.name]);
+  if(S.cur&&!open.some(p=>p.name===S.cur))S.cur='';
+  el.innerHTML=open.length?`<div class="lab">${S.cur?'ตอนนี้: '+esc(S.cur):'เลือกชื่อของคุณก่อนหมุน'}</div>`+P.map(p=>`<button type="button" data-n="${esc(p.name)}" class="${S.cur===p.name?'on':''}"${S.fin[p.name]||spinning?' disabled':''}>${esc(p.name)}<small>${S.fin[p.name]?'เสร็จแล้ว ✓':'เหลือ '+qLeft(p.name)+' รอบ'}</small></button>`).join(''):'<div class="lab">ทุกคนหมุนครบแล้ว 🎉</div>';
+}
 function syncRot(){const names=people().map(p=>p.name).filter(Boolean);S.rot=(Array.isArray(S.rot)?S.rot:[]).filter(n=>names.includes(n)&&!S.fin[n]);names.forEach(n=>{if(!S.fin[n]&&!S.rot.includes(n))S.rot.push(n)})}
 const hit=(x,k)=>(x.name+' '+(x.sub||'')).includes(k);
 function split(t){
@@ -284,9 +305,10 @@ function drawWheel(){
       <circle cx="0" cy="-548" r="12" fill="#fff"/>
     </g>`;
   syncRot();
-  const gl=S.items.filter(i=>!i.rep&&!i.out).length,cur=S.rot[0];
-  $('left').textContent=!n?(MODE==='admin'?'เพิ่มช่องด้านล่างก่อนหมุน':''):gl===0?'ของขวัญออกครบแล้ว 🎉':!cur?'ทุกคนหมุนครบแล้ว 🎉':MODE==='admin'?`(เห็นเฉพาะหน้าตั้งค่า) ถึงคิว: ${cur} · เหลือ ${qLeft(cur)} รอบ · ของขวัญเหลือ ${gl} ชิ้น`:'';
+  const gl=S.items.filter(i=>!i.rep&&!i.out).length,cur=curName(),anyOpen=people().some(p=>p.name&&!S.fin[p.name]);
+  $('left').textContent=!n?(MODE==='admin'?'เพิ่มช่องด้านล่างก่อนหมุน':''):gl===0?'ของขวัญออกครบแล้ว 🎉':!anyOpen?'ทุกคนหมุนครบแล้ว 🎉':S.pick?(cur?cur+' · โควต้าเหลือ '+qLeft(cur)+' รอบ':'เลือกชื่อของคุณก่อนหมุน'):MODE==='admin'?`(เห็นเฉพาะหน้าตั้งค่า) ถึงคิว: ${S.rot[0]} · เหลือ ${qLeft(S.rot[0])} รอบ · ของขวัญเหลือ ${gl} ชิ้น`:'';
   $('spin').disabled=spinning||n<2||gl===0||!act().some(x=>!x.used)||!cur;
+  renderWho();
 }
 function seg(it,a,st,fg){
   const name=it.name||' ',sub=it.sub||'';
@@ -376,12 +398,13 @@ const idbDel=async k=>{try{const d=await idb();return await new Promise(ok=>{con
 async function loadMusic(){const b=await idbGet('music');if(mus.au){mus.au.pause();mus.au=null}mus.custom=b?URL.createObjectURL(b):null;if($('musName'))$('musName').textContent=b?'ใช้ไฟล์ของคุณ: '+(b.name||'เพลงของฉัน'):'ใช้เพลงคริสต์มาสในตัว';if(mus.on){mus.on=false;musStart()}}
 let spinning=false,winner=null,winnerWho='',winnerRaw='';
 function spin(){
-  reloadFromStorage();syncRot();if(!S.rot.length)return;
+  reloadFromStorage();syncRot();
+  if(!curName()){if(S.pick){const w=$('who');if(w){w.classList.remove('nudge');void w.offsetWidth;w.classList.add('nudge')}}return}
   const L=act();if(spinning||L.length<2)return;
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
   spinning=true;$('spin').disabled=true;
   const pool=L.filter(x=>!x.used);if(!pool.length){spinning=false;drawWheel();return}
-  const n=L.length,st=360/n;const cur=S.rot[0],pq=people().find(p=>p.name===cur)||parseQ(cur);winnerRaw=cur;winnerWho=cur;
+  const n=L.length,st=360/n;const cur=curName(),pq=people().find(p=>p.name===cur)||parseQ(cur);winnerRaw=cur;winnerWho=cur;
   const gifts=S.items.filter(x=>!x.rep&&!x.out),ppl=people().filter(p=>!S.fin[p.name]&&p.name!==cur);
   const feas=(P,G)=>{if(!P.length)return true;const [p,...rest]=P;return G.some((g,k)=>!p.ban.some(b=>hit(g,b))&&feas(rest,G.filter((_,j)=>j!==k)))};
   const okBan=x=>x.rep||!pq.ban.some(b=>hit(x,b));
@@ -415,7 +438,7 @@ function done(){
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,.12),i*110));
   const fg='#c8102e';
   $('resIcon').innerHTML=icon(w.icon,fg)||icon('star',fg);
-  const tag=MODE==='admin'&&winnerWho?winnerWho+' · ':'';
+  const tag=(MODE==='admin'||S.pick)&&winnerWho?winnerWho+' · ':'';
   $('resHead').textContent=w.icon==='retry'?'อีกนิดเดียว!':w.rep?tag+'ได้รางวัลปลอบใจ':tag+'ยินดีด้วย ได้รางวัล';
   $('resName').textContent=w.name;
   $('resSub').textContent=w.rep&&winnerWho?(qLeft(winnerWho)-1>0?'ได้สิทธิ์หมุนอีก '+(qLeft(winnerWho)-1)+' รอบ':'ใช้สิทธิ์หมุนครบแล้ว'):(w.sub||'');
@@ -428,7 +451,9 @@ function closePop(){
   if(w){const it=S.items.find(x=>x.id===w.id);
     if(it){if(!w.rep){if(S.removeWon){snap();it.out=true}}else if(S.c1){snap();it.used=true}}
     if(who){S.spun[who]=(S.spun[who]||0)+1;let done=false;if(!w.rep){S.fin[who]=true;S.got[who]=w.sub||w.name;done=true}else if(S.spun[who]>=(S.quota||2)){S.fin[who]=true;done=true}
-      if(S.rot[0]===who){S.rot.shift();if(!done)S.rot.push(who)}}
+      if(S.rot[0]===who){S.rot.shift();if(!done)S.rot.push(who)}
+      if(!done&&!S.pick){}
+      S.cur=''}
     save();renderRows();syncTop()}
   drawWheel();$('spin').focus();
   if(pendingCfg){const d=pendingCfg;pendingCfg=null;applyCfg(d)}
@@ -469,7 +494,7 @@ function renderHist(){
   $('noHist').hidden=S.history.length>0;$('clearHist').hidden=!S.history.length;
 }
 function syncTop(){
-  $('title').value=S.title;$('head').textContent=S.title||'กงล้อจับฉลาก';$('rm').checked=!!S.removeWon;$('c1').checked=S.c1!==false;if(document.activeElement!==$('qt')&&dquota===null)$('qt').value=S.quota||2;
+  $('title').value=S.title;$('head').textContent=S.title||'กงล้อจับฉลาก';$('rm').checked=!!S.removeWon;$('c1').checked=S.c1!==false;$('pk').checked=S.pick!==false;if(document.activeElement!==$('qt')&&dquota===null)$('qt').value=S.quota||2;
   $('snd').textContent='เสียง: '+(S.sound?'เปิด':'ปิด');$('undo').disabled=!undoStack.length;
 }
 function all(){syncTop();renderRows();renderQ();renderHist();drawWheel()}
@@ -510,6 +535,8 @@ $('title').addEventListener('focus',()=>{typed=false});
 $('title').addEventListener('input',e=>{if(!typed){snap();typed=true}S.title=e.target.value;$('head').textContent=S.title||'กงล้อจับฉลาก';save();redraw();$('undo').disabled=false});
 $('rm').onchange=e=>{S.removeWon=e.target.checked;save()};
 $('c1').onchange=e=>{S.c1=e.target.checked;save()};
+$('pk').onchange=e=>{S.pick=e.target.checked;S.cur='';save();drawWheel()};
+$('who').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b||spinning||b.disabled)return;S.cur=b.dataset.n;saveLocal();drawWheel()});
 const giftKeys=()=>S.items.filter(x=>!x.rep).map(x=>({k:(x.sub||x.name).trim(),l:x.name+(x.sub?' · '+x.sub:'')})).filter(x=>x.k);
 const clean=t=>String(t||'').replace(/[>!\n]/g,'').trim();
 const lineOf=(n,f,b)=>clean(n)+(f?' > '+clean(f):'')+(b?' ! '+clean(b):'');
@@ -531,7 +558,7 @@ function renderQ(){
   if(document.activeElement!==$('qt'))$('qt').value=dquota!==null?dquota:(S.quota||2);
   $('qsum').textContent=dirty()?'':qSummary();qFlags();
 }
-function clearPeople(){S.spun={};S.fin={};S.got={};S.rot=people().map(p=>p.name)}
+function clearPeople(){S.spun={};S.fin={};S.got={};S.cur='';S.rot=people().map(p=>p.name)}
 function editQ(list){dq=list.slice(0,40);qFlags();$('qsum').textContent=''}
 $('qt').oninput=e=>{dquota=Math.max(1,Math.min(5,+e.target.value||2));qFlags();$('qsum').textContent=''};
 $('qrows').addEventListener('input',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;const L=[...qSrc()];const q=parseQ(L[i]);const k=e.target.dataset.q;if(k==='name')q.name=e.target.value;if(k==='ban')q.ban=e.target.value?[e.target.value]:[];if(k==='force')q.force=e.target.value;L[i]=lineOf(q.name,q.force,q.ban[0]||'');editQ(L)});
@@ -547,7 +574,7 @@ $('qsave').onclick=()=>{
 };
 $('mklink').onclick=()=>{
   if(dirty()){say('มีการแก้ที่ยังไม่ได้บันทึก กด "บันทึกการตั้งค่า" ก่อน');return}
-  const c=norm(S),o={...c,queueAll:S.queueAll,quota:S.quota,music:S.music!==false};
+  const c=norm(S),o={...c,queueAll:S.queueAll,quota:S.quota,music:S.music!==false,pick:S.pick!==false};
   const base=location.href.replace(/admin\.html.*$/,'').replace(/[?#].*$/,'');
   const url=base+'#c='+b64e(o);
   const t=$('linkOut');t.hidden=false;t.value=url;$('cpLink').hidden=false;t.focus();t.select();
