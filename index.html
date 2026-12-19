@@ -572,6 +572,7 @@ document.addEventListener('keydown',e=>{
   if(calm){g.clearRect(0,0,W,H);F.forEach(f=>draw(f,f.x,f.y));const r=wrapRect();sf.style.transform='translate('+(Math.max(6,r.left-2)+8)+'px,'+(r.top+r.height*.35)+'px)';sf.hidden=!live();setInterval(()=>{sf.hidden=!live();const r=wrapRect();sf.style.transform='translate('+(Math.max(6,r.left-2)+8)+'px,'+(r.top+r.height*.35)+'px)'},350)}
   else requestAnimationFrame(t=>{last=t;frame(t)});
   // แตะเกล็ดพิเศษ = มอบรางวัลพิเศษให้คนที่เลือกชื่ออยู่ (ไม่ผ่านกงล้อ ไม่เสียรอบ)
+  if(/[?&]find\b/.test(location.search)){sf.style.boxShadow='0 0 0 2px #ff2d55,0 0 10px 3px #ff2d55';sf.style.opacity=1;sf.style.animation='none'}
   sf.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();giveSpecial()});
   window.__snowflake=()=>{const b=sf.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2,w:b.width,h:b.height,hidden:sf.hidden}};
 })();
