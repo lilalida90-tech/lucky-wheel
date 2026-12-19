@@ -34,6 +34,11 @@ main{display:grid;min-height:100%}
 .note{color:var(--mute);font-size:14px;margin:0 0 12px}
 label.f{display:grid;gap:4px;font-weight:600;font-size:15px}
 input[type=text],select,textarea{font-size:16px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:0 12px;width:100%}
+#qsavebar{display:grid;gap:6px;margin-top:10px;position:sticky;bottom:8px;z-index:3;background:linear-gradient(transparent,#fff 28%);padding:12px 0 4px}
+#qsave{min-height:52px;font-size:18px}
+#qsave.dirty{box-shadow:0 0 0 3px #ffd98a}
+#qdirty{color:#b45300;font-weight:700;margin:0}
+#qsum{margin:0;white-space:pre-line}
 #qrows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 #qrows li{display:grid;grid-template-columns:1fr;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
 #qrows .qn{font-weight:700}
@@ -116,7 +121,8 @@ body.big #exitBig{display:inline-flex;align-items:center}
       </label>
       <p class="note">เรียงตามคิวที่จะหมุน (คนที่ 1 ก่อน ได้ปลอบใจแล้วต่อท้ายคิวถ้ายังมีโควต้า) หน้าหมุนจริงจะไม่แสดงชื่อเลย (คนอื่นมองไม่เห็นในหน้าที่แชร์): <b>ห้ามได้ของ</b> = กงล้อจะไม่ให้ช่องนั้นกับคนนี้ (เช่น ห้ามได้ของตัวเอง) / <b>ให้ได้ของ</b> = หมุนแล้วหยุดที่ช่องนั้นเสมอ (ถ้ายังไม่ออก) ถ้ากำหนด ผลจะไม่สุ่มสำหรับคนนี้</p>
       <ol id="qrows" class="qrows"></ol>
-      <div class="bar" style="margin-top:8px"><button id="qadd" type="button" class="main">เพิ่มคน</button></div>
+      <div class="bar" style="margin-top:8px"><button id="qadd" type="button">เพิ่มคน</button></div>
+      <div id="qsavebar"><p id="qdirty" class="note" hidden>⚠ มีการแก้ที่ยังไม่ได้บันทึก</p><button id="qsave" type="button" class="main">บันทึกการตั้งค่า</button><p id="qsum" class="note"></p></div>
       <div class="bar"><button id="qreset" type="button">เริ่มใหม่ (ล้างโควต้า + คืนช่องที่ออกแล้ว)</button></div>
     </div>
 
@@ -441,7 +447,7 @@ function renderHist(){
   $('noHist').hidden=S.history.length>0;$('clearHist').hidden=!S.history.length;
 }
 function syncTop(){
-  $('title').value=S.title;$('head').textContent=S.title||'กงล้อจับฉลาก';$('rm').checked=!!S.removeWon;$('c1').checked=S.c1!==false;$('qt').value=S.quota||2;
+  $('title').value=S.title;$('head').textContent=S.title||'กงล้อจับฉลาก';$('rm').checked=!!S.removeWon;$('c1').checked=S.c1!==false;if(document.activeElement!==$('qt')&&dquota===null)$('qt').value=S.quota||2;
   $('snd').textContent='เสียง: '+(S.sound?'เปิด':'ปิด');$('undo').disabled=!undoStack.length;
 }
 function all(){syncTop();renderRows();renderQ();renderHist();drawWheel()}
@@ -485,22 +491,41 @@ $('c1').onchange=e=>{S.c1=e.target.checked;save()};
 const giftKeys=()=>S.items.filter(x=>!x.rep).map(x=>({k:(x.sub||x.name).trim(),l:x.name+(x.sub?' · '+x.sub:'')})).filter(x=>x.k);
 const clean=t=>String(t||'').replace(/[>!\n]/g,'').trim();
 const lineOf=(n,f,b)=>clean(n)+(f?' > '+clean(f):'')+(b?' ! '+clean(b):'');
+let dq=null,dquota=null;                    // ฉบับร่างของรายชื่อ/โควต้า ใช้จนกว่าจะกดบันทึก
+const dirty=()=>dq!==null||dquota!==null;
+const qSrc=()=>dq||S.queueAll||[];
+function qSummary(){
+  const G=giftKeys();const lab=k=>{const g=G.find(x=>x.k===k);return g?g.l.replace(/ · /,' ').trim():k};
+  return (S.queueAll||[]).map((l,i)=>{const q=parseQ(l);const r=[];if(q.force)r.push('ให้ได้ '+lab(q.force));if(q.ban[0])r.push('ห้ามได้ '+lab(q.ban[0]));return (i+1)+'. '+q.name+' — '+(r.join(' · ')||'สุ่มตามปกติ')}).join('\n')+'\nโควต้า '+(S.quota||2)+' รอบต่อคน';
+}
+function qFlags(){$('qdirty').hidden=!dirty();$('qsave').classList.toggle('dirty',dirty());$('qsave').textContent=dirty()?'บันทึกการตั้งค่า (มีการแก้ที่ยังไม่บันทึก)':'บันทึกการตั้งค่า'}
 function renderQ(){
   const G=giftKeys(),opt=(v)=>G.map(x=>`<option value="${esc(x.k)}"${v===x.k?' selected':''}>${esc(x.l)}</option>`).join('');
-  $('qrows').innerHTML=(S.queueAll||[]).map((l,i)=>{const q=parseQ(l);return `<li data-i="${i}">
+  $('qrows').innerHTML=qSrc().map((l,i)=>{const q=parseQ(l);return `<li data-i="${i}">
     <input type="text" class="qn" data-q="name" value="${esc(q.name)}" placeholder="ชื่อ" maxlength="30" aria-label="ชื่อ คนที่ ${i+1}">
     <label>ห้ามได้ของ<select data-q="ban" aria-label="ห้ามได้"><option value="">ไม่ห้าม</option>${opt(q.ban[0]||'')}</select></label>
     <label>ให้ได้ของ<select data-q="force" aria-label="กำหนดให้ได้"><option value="">สุ่มตามปกติ</option>${opt(q.force)}</select></label>
     <div class="qb"><span class="note">คนที่ ${i+1}</span><button type="button" class="lnk" data-a="qdel">ลบคนนี้</button></div></li>`}).join('');
+  if(document.activeElement!==$('qt'))$('qt').value=dquota!==null?dquota:(S.quota||2);
+  $('qsum').textContent=dirty()?'':qSummary();qFlags();
 }
-function setQ(list){S.queueAll=list.slice(0,40);syncRot();save();drawWheel()}
 function clearPeople(){S.spun={};S.fin={};S.got={};S.rot=people().map(p=>p.name)}
-$('qt').onchange=e=>{S.quota=Math.max(1,Math.min(5,+e.target.value||2));e.target.value=S.quota;save();drawWheel()};
-$('qrows').addEventListener('input',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;const q=parseQ(S.queueAll[i]);const k=e.target.dataset.q;if(k==='name')q.name=e.target.value;if(k==='ban')q.ban=e.target.value?[e.target.value]:[];if(k==='force')q.force=e.target.value;const L=[...S.queueAll];L[i]=lineOf(q.name,q.force,q.ban[0]||'');setQ(L)});
-$('qrows').addEventListener('click',e=>{const b=e.target.closest('button[data-a=qdel]');if(!b)return;const i=+b.closest('li').dataset.i;snap();const L=[...S.queueAll];L.splice(i,1);setQ(L);renderQ()});
-$('qadd').onclick=()=>{snap();setQ([...(S.queueAll||[]),'คนใหม่']);renderQ()};
+function editQ(list){dq=list.slice(0,40);qFlags();$('qsum').textContent=''}
+$('qt').oninput=e=>{dquota=Math.max(1,Math.min(5,+e.target.value||2));qFlags();$('qsum').textContent=''};
+$('qrows').addEventListener('input',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;const L=[...qSrc()];const q=parseQ(L[i]);const k=e.target.dataset.q;if(k==='name')q.name=e.target.value;if(k==='ban')q.ban=e.target.value?[e.target.value]:[];if(k==='force')q.force=e.target.value;L[i]=lineOf(q.name,q.force,q.ban[0]||'');editQ(L)});
+$('qrows').addEventListener('click',e=>{const b=e.target.closest('button[data-a=qdel]');if(!b)return;const i=+b.closest('li').dataset.i;const L=[...qSrc()];L.splice(i,1);editQ(L);renderQ()});
+$('qadd').onclick=()=>{editQ([...qSrc(),'คนใหม่']);renderQ()};
+$('qsave').onclick=()=>{
+  snap();
+  if(dq!==null){S.queueAll=dq.filter(l=>parseQ(l).name);dq=null}
+  if(dquota!==null){S.quota=dquota;dquota=null}
+  syncRot();saveLocal();save();drawWheel();renderQ();
+  const d=new Date();say('บันทึกการตั้งค่าแล้ว ✓ '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
+  $('qsum').textContent=qSummary();
+};
+addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 $('rows').addEventListener('change',()=>renderQ());
-$('qreset').onclick=()=>{snap();S.items.forEach(x=>{x.out=false;x.used=false});clearPeople();save();all();say('เริ่มใหม่ ล้างโควต้าและคืนช่องครบแล้ว')};
+$('qreset').onclick=()=>{if(dirty()){say('มีการแก้ที่ยังไม่ได้บันทึก กด "บันทึกการตั้งค่า" ก่อน');return}snap();S.items.forEach(x=>{x.out=false;x.used=false});clearPeople();save();all();say('เริ่มใหม่ ล้างโควต้าและคืนช่องครบแล้ว')};
 $('snd').onclick=()=>{S.sound=!S.sound;save();syncTop()};
 $('mus').onclick=()=>{S.music=!S.music;save();musSync()};
 document.addEventListener('pointerdown',()=>{ensureAC();if(S.music)musStart()},{once:true});
