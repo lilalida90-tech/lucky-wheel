@@ -440,7 +440,7 @@ function done(){
   const tag=(MODE==='admin'||S.pick)&&winnerWho?winnerWho+' · ':'';
   $('resHead').textContent=w.icon==='retry'?'อีกนิดเดียว!':w.rep?tag+'ได้รางวัลปลอบใจ':tag+'ยินดีด้วย ได้รางวัล';
   $('resName').textContent=w.name;
-  $('resSub').textContent=w.rep&&winnerWho?(qLeft(winnerWho)-1>0?'ได้สิทธิ์หมุนอีก '+(qLeft(winnerWho)-1)+' รอบ':'ใช้สิทธิ์หมุนครบแล้ว'):(w.sub||'');
+  $('resSub').textContent=w.rep&&winnerWho?(qLeft(winnerWho)-1>0?'ยังหมุนต่อได้อีก '+(qLeft(winnerWho)-1)+' รอบ กดหมุนได้เลย':'ใช้สิทธิ์หมุนครบแล้ว'):(w.sub||'');
   $('ov').hidden=false;$('ok').focus();
 }
 function closePop(){
@@ -451,8 +451,7 @@ function closePop(){
     if(it){if(!w.rep){if(S.removeWon){snap();it.out=true}}else if(S.c1){snap();it.used=true}}
     if(who){S.spun[who]=(S.spun[who]||0)+1;let done=false;if(!w.rep){S.fin[who]=true;S.got[who]=w.sub||w.name;done=true}else if(S.spun[who]>=(S.quota||2)){S.fin[who]=true;done=true}
       if(S.rot[0]===who){S.rot.shift();if(!done)S.rot.push(who)}
-      if(!done&&!S.pick){}
-      S.cur=''}
+      S.cur=(S.pick&&!done)?who:''}
     save();renderRows();syncTop()}
   drawWheel();$('spin').focus();
   if(pendingCfg){const d=pendingCfg;pendingCfg=null;applyCfg(d)}
