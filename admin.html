@@ -33,6 +33,12 @@ main{display:grid;min-height:100%}
 #who.nudge{animation:nudge .5s}
 @keyframes nudge{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 #musHint{margin:0;color:#fff;font-weight:700;font-size:clamp(13px,2vw,16px);background:rgba(255,255,255,.18);padding:4px 14px;border-radius:999px}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#sf{position:fixed;left:0;top:0;width:10px;height:10px;border-radius:50%;padding:0;min-height:0;border:0;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(255,255,255,.55) 55%,rgba(214,236,255,.22) 100%);box-shadow:0 0 5px 1px rgba(255,255,255,.55),0 0 1px rgba(200,230,255,.9);z-index:6;opacity:.8;animation:sfShine 3.1s ease-in-out infinite;will-change:transform;cursor:default;-webkit-tap-highlight-color:transparent}
+#sf::before{content:'';position:absolute;inset:-12px;border-radius:50%}
+#sf:focus{outline:none}
+@keyframes sfShine{0%,100%{opacity:.62;filter:brightness(1)}45%{opacity:.92;filter:brightness(1.25)}70%{opacity:.7}}
+@media(prefers-reduced-motion:reduce){#sf{animation:none}}
 #boardSpin{max-width:min(92vw,620px);color:#fff;font-size:clamp(14px,2.2vw,18px);line-height:1.6;text-align:center}
 #boardSpin:empty{display:none}
 #boardSpin b{font-weight:800}
@@ -136,6 +142,13 @@ body.big #exitBig{display:inline-flex;align-items:center}
       <p class="note">เพลงในตัวเป็นทำนองคริสต์มาสสาธารณสมบัติ (Jingle Bells, We Wish You a Merry Christmas, Silent Night) อยากใช้ไฟล์เพลงของตัวเองอัปโหลดได้ (ใช้เฉพาะไฟล์ที่มีสิทธิ์ใช้งาน) ไฟล์อยู่ในเครื่องนี้เท่านั้น</p>
       <div class="bar"><label class="main" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;background:var(--red);color:#fff;font-weight:600">เลือกไฟล์เพลง<input type="file" id="musFile" accept="audio/*" hidden></label><button id="musDel" type="button">กลับไปใช้เพลงในตัว</button></div>
       <p class="note" id="musName"></p>
+      <h2 style="margin-top:14px">รางวัลพิเศษจากเจ้านาย (ซ่อนในเกล็ดหิมะ)</h2>
+      <p class="note">เกล็ดหิมะเม็ดเล็กพิเศษ 1 เม็ดลอยอยู่ด้านซ้ายของกงล้อ (ขนาดเท่าเกล็ดหิมะทั่วไป ไม่มีข้อความ) แตะเกล็ดนั้น 1 ครั้ง คนที่เลือกชื่ออยู่ตอนนั้นจะได้รางวัลพิเศษ โดยไม่ต้องหมุนและไม่เสียรอบ การหมุนกงล้อปกติจะไม่มีทางได้รางวัลนี้ ต้องเลือกชื่อก่อนแตะ</p>
+      <label class="chk"><input type="checkbox" id="spOn"> เปิดรางวัลพิเศษ</label>
+      <label class="f">ของที่ซ่อนไว้ให้เกล็ดหิมะ (จะถูกเอาออกจากกงล้อ หมุนปกติไม่มีทางได้)<select id="spItem"></select></label>
+      <label class="f">ชื่อรางวัลพิเศษ (ใช้เมื่อเลือก "กำหนดข้อความเอง")<input type="text" id="spName" maxlength="40"></label>
+      <label class="f">บรรทัดเล็ก (ไม่ใส่ก็ได้ ใช้เมื่อกำหนดข้อความเอง)<input type="text" id="spSub" maxlength="60"></label>
+      <label class="f">แจกได้กี่ครั้ง (ใช้เมื่อกำหนดข้อความเอง; ถ้าเลือกของจากกงล้อ แจกได้ 1 ครั้ง) ใช้หมดแล้วเกล็ดจะหายไป<input type="number" id="spN" min="1" max="5" step="1"></label>
       <h2 style="margin-top:14px">ใครหมุนได้ของใคร</h2>
       <label class="f">จำนวนรอบเริ่มต้นของทุกคน (ตั้งรอบเฉพาะแต่ละคนได้ในกล่องของคนนั้นด้านล่าง) ทุกคนหมุนครบทุกรอบ: ได้ของขวัญ 1 ชิ้น + รางวัลปลอบใจในรอบที่เหลือ (2 รอบ = ของขวัญ 1 + ปลอบใจ 1)
         <input type="number" id="qt" min="1" max="5" step="1">
@@ -209,6 +222,9 @@ function fixS(){
   if(S.c1===undefined)S.c1=true;
   if(S.pick===undefined)S.pick=true;
   if(S.showBoard===undefined)S.showBoard=false;
+  if(!S.sp||typeof S.sp!=='object')S.sp={on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1};
+  if(S.sp.item===undefined){const bi=S.items.find(x=>!x.rep&&/เจ้านาย/.test((x.name||'')+' '+(x.sub||'')));S.sp.item=bi?bi.id:''}
+  S.sp.n=Math.max(1,Math.min(5,+S.sp.n||1));S.spUsed=+S.spUsed||0;S.special=S.special||{};
   if(typeof S.cur!=='string')S.cur='';
   if(S.v!==3){S.v=3;S.music=true;S.quota=S.quota||2;if(!Array.isArray(S.queueAll)||S.v===undefined)S.queueAll=[...QD];S.spun={};S.fin={};S.got={};S.cons={};S.rot=null}
   if(!Array.isArray(S.queueAll))S.queueAll=[...QD];
@@ -229,7 +245,7 @@ function applyHash(){
     if(!c.items.length)return;
     S=defaults();S.title=c.title;S.removeWon=c.removeWon;S.c1=c.c1;S.items=c.items.map(x=>({...x,id:x.id||uid(),out:false,used:false}));
     if(Array.isArray(d.queueAll))S.queueAll=d.queueAll.map(x=>String(x).slice(0,120)).slice(0,40);
-    S.quota=Math.max(1,Math.min(5,+d.quota||2));S.music=d.music!==false;S.pick=d.pick!==false;S.showBoard=d.showBoard===true;S.cur='';S.rot=null;S.spun={};S.fin={};S.got={};S.cons={};S.cons={};
+    S.quota=Math.max(1,Math.min(5,+d.quota||2));S.music=d.music!==false;S.pick=d.pick!==false;S.showBoard=d.showBoard===true;if(d.sp&&typeof d.sp==='object')S.sp={on:d.sp.on!==false,name:String(d.sp.name||'').slice(0,40),sub:String(d.sp.sub||'').slice(0,60),n:+d.sp.n||1,item:String(d.sp.item||'').slice(0,40)};S.cur='';S.rot=null;S.spun={};S.fin={};S.got={};S.cons={};S.cons={};
     fixS();saveLocal();
   }catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
@@ -274,7 +290,8 @@ const cv=document.createElement('canvas').getContext('2d');
 const tw=(t,fs)=>{cv.font=`800 ${fs}px Prompt, Tahoma, sans-serif`;return cv.measureText(t).width};
 const fit=(t,max,w)=>Math.min(max,w/Math.max(1,tw(t,100))*100);
 const pt=(r,a)=>{a*=Math.PI/180;return (r*Math.sin(a)).toFixed(1)+' '+(-r*Math.cos(a)).toFixed(1)};
-const act=()=>S.items.filter(i=>!i.out);
+const hiddenItem=i=>!!(S&&S.sp&&S.sp.on!==false&&S.sp.item&&i.id===S.sp.item);
+const act=()=>S.items.filter(i=>!i.out&&!hiddenItem(i));
 function parseQ(l){let t=String(l||'');let rounds=0,first='';
   for(let k=0;k<3;k++){const m=t.match(/\s*([#@])\s*([^\s#@]+)\s*$/);if(!m)break;if(m[1]==='#')rounds=Math.max(1,Math.min(5,+m[2]||0));else first=(m[2]==='c'||m[2]==='g')?m[2]:'';t=t.slice(0,m.index)}
   const m=t.match(/^\s*([^>!]*?)\s*(?:>\s*([^!]*?))?\s*(?:!\s*(.*))?\s*$/)||[];
@@ -328,7 +345,7 @@ function drawWheel(){
       <circle cx="0" cy="-548" r="12" fill="#fff"/>
     </g>`;
   syncRot();
-  const gl=S.items.filter(i=>!i.rep&&!i.out).length,cur=curName(),anyOpen=people().some(p=>p.name&&!S.fin[p.name]);
+  const gl=S.items.filter(i=>!i.rep&&!i.out&&!hiddenItem(i)).length,cur=curName(),anyOpen=people().some(p=>p.name&&!S.fin[p.name]);
   $('left').textContent=!n?(MODE==='admin'?'เพิ่มช่องด้านล่างก่อนหมุน':''):!anyOpen?'ทุกคนหมุนครบแล้ว 🎉':S.pick?(cur?cur+' · โควต้าเหลือ '+qLeft(cur)+' รอบ':'เลือกชื่อของคุณก่อนหมุน'):MODE==='admin'?`(เห็นเฉพาะหน้าตั้งค่า) ถึงคิว: ${S.rot[0]} · เหลือ ${qLeft(S.rot[0])} รอบ · ของขวัญเหลือ ${gl} ชิ้น`:'';
   $('spin').disabled=spinning||n<2||!cur;
   renderWho();
@@ -442,7 +459,7 @@ function spin(){
   spinning=true;$('spin').disabled=true;
   const pool=L.filter(x=>!x.used),consAll=L.filter(x=>x.rep);
   const n=L.length,st=360/n;const cur=curName(),pq=people().find(p=>p.name===cur)||parseQ(cur);winnerRaw=cur;winnerWho=cur;
-  const gifts=S.items.filter(x=>!x.rep&&!x.out),ppl=people().filter(p=>!S.fin[p.name]&&p.name!==cur);
+  const gifts=S.items.filter(x=>!x.rep&&!x.out&&!hiddenItem(x)),ppl=people().filter(p=>!S.fin[p.name]&&p.name!==cur);
   const feas=(P,G)=>{if(!P.length)return true;const [p,...rest]=P;return G.some((g,k)=>!p.ban.some(b=>hit(g,b))&&feas(rest,G.filter((_,j)=>j!==k)))};
   const okBan=x=>x.rep||!pq.ban.some(b=>hit(x,b));
   let allow=pool.filter(x=>x.rep||(okBan(x)&&feas(ppl,gifts.filter(g=>g.id!==x.id))));
@@ -539,10 +556,12 @@ function renderRows(){
     </div></li>`).join('');
 }
 function boardRows(){
+  const extra=(S.special['*']||[]).length?[{n:'ผู้กดเกล็ดหิมะ',t:'🎁 '+S.special['*'].join(' + '),done:true,k:1}]:[];
   return people().filter(p=>p.name).map(p=>{const n=S.spun[p.name]||0,c=S.cons[p.name]||0,g=S.got[p.name]||'';
-    if(!n)return {n:p.name,t:'ยังไม่ได้หมุน',done:false,k:0};
-    const t=[g?g:'',c?'ปลอบใจ '+c+' รอบ':''].filter(Boolean).join(' + ');
-    return S.fin[p.name]?{n:p.name,t,done:true,k:1}:{n:p.name,t:t+' · เหลือ '+qLeft(p.name)+' รอบ',done:false,k:1}});
+    const sp=(S.special[p.name]||[]).map(x=>'🎁 '+x).join(' + ');
+    if(!n&&!sp)return {n:p.name,t:'ยังไม่ได้หมุน',done:false,k:0};
+    const t=[g&&!(S.special[p.name]||[]).includes(g)?g:'',c?'ปลอบใจ '+c+' รอบ':'',sp].filter(Boolean).join(' + ');
+    return S.fin[p.name]?{n:p.name,t,done:true,k:1}:{n:p.name,t:t+' · เหลือ '+qLeft(p.name)+' รอบ',done:false,k:1}}).concat(extra);
 }
 function renderBoard(){
   const R=boardRows();
@@ -558,10 +577,10 @@ function renderHist(){
   renderBoard();
 }
 function syncTop(){
-  $('title').value=S.title;$('head').textContent=S.title||'กงล้อจับฉลาก';$('rm').checked=!!S.removeWon;$('c1').checked=S.c1!==false;$('bs').checked=S.showBoard===true;$('pk').checked=S.pick!==false;if(document.activeElement!==$('qt')&&dquota===null)$('qt').value=S.quota||2;
+  $('title').value=S.title;$('head').textContent=S.title||'กงล้อจับฉลาก';$('rm').checked=!!S.removeWon;$('c1').checked=S.c1!==false;$('bs').checked=S.showBoard===true;$('spOn').checked=S.sp.on!==false;if(document.activeElement!==$('spName'))$('spName').value=S.sp.name||'';if(document.activeElement!==$('spSub'))$('spSub').value=S.sp.sub||'';if(document.activeElement!==$('spN'))$('spN').value=S.sp.n||1;$('pk').checked=S.pick!==false;if(document.activeElement!==$('qt')&&dquota===null)$('qt').value=S.quota||2;
   $('snd').textContent='เสียง: '+(S.sound?'เปิด':'ปิด');$('undo').disabled=!undoStack.length;
 }
-function all(){syncTop();renderRows();renderQ();renderHist();drawWheel()}
+function all(){syncTop();renderRows();renderSp();renderQ();renderHist();drawWheel()}
 const say=t=>{$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').textContent='',3500)};
 
 let pending=false,typed=false;
@@ -600,10 +619,16 @@ $('title').addEventListener('input',e=>{if(!typed){snap();typed=true}S.title=e.t
 $('rm').onchange=e=>{S.removeWon=e.target.checked;save()};
 $('c1').onchange=e=>{S.c1=e.target.checked;save()};
 $('bs').onchange=e=>{S.showBoard=e.target.checked;save();renderBoard()};
+$('spOn').onchange=e=>{S.sp.on=e.target.checked;save();drawWheel()};
+function renderSp(){const el=$('spItem');if(!el||document.activeElement===el)return;el.innerHTML='<option value="">(กำหนดข้อความเอง)</option>'+S.items.filter(x=>!x.rep).map(x=>`<option value="${esc(x.id)}"${S.sp.item===x.id?' selected':''}>${esc(x.name+(x.sub?' · '+x.sub:''))}${x.out?' (ออกแล้ว)':''}</option>`).join('');$('spName').disabled=$('spSub').disabled=$('spN').disabled=!!S.sp.item}
+$('spItem').onchange=e=>{S.sp.item=e.target.value;save();renderSp();renderQ();drawWheel()};
+$('spName').oninput=e=>{S.sp.name=e.target.value;save()};
+$('spSub').oninput=e=>{S.sp.sub=e.target.value;save()};
+$('spN').onchange=e=>{S.sp.n=Math.max(1,Math.min(5,+e.target.value||1));e.target.value=S.sp.n;save()};
 $('cpBoard').onclick=()=>{const t=boardRows().map(r=>r.n+' → '+r.t).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('คัดลอกสรุปแล้ว'),()=>say('คัดลอกไม่ได้ในเครื่องนี้'))};
 $('pk').onchange=e=>{S.pick=e.target.checked;S.cur='';save();drawWheel()};
 $('who').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b||spinning||b.disabled)return;S.cur=b.dataset.n;saveLocal();drawWheel()});
-const giftKeys=()=>S.items.filter(x=>!x.rep).map(x=>({k:(x.sub||x.name).trim(),l:x.name+(x.sub?' · '+x.sub:'')})).filter(x=>x.k);
+const giftKeys=()=>S.items.filter(x=>!x.rep&&!hiddenItem(x)).map(x=>({k:(x.sub||x.name).trim(),l:x.name+(x.sub?' · '+x.sub:'')})).filter(x=>x.k);
 const clean=t=>String(t||'').replace(/[>!#@\n]/g,'').trim();
 const lineOf=(n,f,b,r,fi)=>clean(n)+(f?' > '+clean(f):'')+(b?' ! '+clean(b):'')+(r?' # '+r:'')+(fi?' @ '+fi:'');
 let dq=null,dquota=null;                    // ฉบับร่างของรายชื่อ/โควต้า ใช้จนกว่าจะกดบันทึก
@@ -626,7 +651,7 @@ function renderQ(){
   if(document.activeElement!==$('qt'))$('qt').value=dquota!==null?dquota:(S.quota||2);
   $('qsum').textContent=dirty()?'':qSummary();qFlags();
 }
-function clearPeople(){S.spun={};S.fin={};S.got={};S.cons={};S.cur='';S.rot=people().map(p=>p.name)}
+function clearPeople(){S.spUsed=0;S.special={};S.spun={};S.fin={};S.got={};S.cons={};S.cur='';S.rot=people().map(p=>p.name)}
 function editQ(list){dq=list.slice(0,40);qFlags();$('qsum').textContent=''}
 $('qt').oninput=e=>{dquota=Math.max(1,Math.min(5,+e.target.value||2));qFlags();$('qsum').textContent=''};
 $('qrows').addEventListener('input',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;const L=[...qSrc()];const q=parseQ(L[i]);const k=e.target.dataset.q;if(k==='name')q.name=e.target.value;if(k==='ban')q.ban=e.target.value?[e.target.value]:[];if(k==='force')q.force=e.target.value;if(k==='rounds')q.rounds=+e.target.value||0;if(k==='first')q.first=e.target.value;L[i]=lineOf(q.name,q.force,q.ban[0]||'',q.rounds,q.first);editQ(L)});
@@ -642,7 +667,7 @@ $('qsave').onclick=()=>{
 };
 $('mklink').onclick=()=>{
   if(dirty()){say('มีการแก้ที่ยังไม่ได้บันทึก กด "บันทึกการตั้งค่า" ก่อน');return}
-  const c=norm(S),o={...c,queueAll:S.queueAll,quota:S.quota,music:S.music!==false,pick:S.pick!==false,showBoard:S.showBoard===true};
+  const c=norm(S),o={...c,queueAll:S.queueAll,quota:S.quota,music:S.music!==false,pick:S.pick!==false,showBoard:S.showBoard===true,sp:S.sp};
   const base=location.href.replace(/admin\.html.*$/,'').replace(/[?#].*$/,'');
   const url=base+'#c='+b64e(o);
   const t=$('linkOut');t.hidden=false;t.value=url;$('cpLink').hidden=false;t.focus();t.select();
@@ -671,6 +696,67 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.body.classList.contains('big')){exitBig();return}
   if((e.key===' '||e.key==='Enter')&&!e.target.closest('input,select,textarea,button')){e.preventDefault();spin()}
 });
+// ---------- หิมะตก + เกล็ดหิมะพิเศษ (ปุ่มลับรางวัลพิเศษจากเจ้านาย) ----------
+(function(){
+  const cv=document.createElement('canvas');cv.id='snow';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);
+  const g=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W=0,H=0,dpr=1,F=[];
+  const R=(a,b)=>a+Math.random()*(b-a);
+  function size(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.round(Math.min(110,Math.max(40,W*H/9000)));while(F.length<n)F.push(flake(true));F.length=n}
+  function flake(init){const big=Math.random()<.06,r=big?R(4,6):R(1,3.4);
+    return{x:R(0,W),y:init?R(-20,H):R(-20,-4),r,vy:big?R(16,26):R(18+r*6,38+r*7),sw:R(8,26),ph:R(0,6.28),fr:R(.4,1),a:big?R(.28,.45):R(.45,.95),big}}
+  function draw(f,x,y){
+    if(f.big){const gr=g.createRadialGradient(x,y,0,x,y,f.r);gr.addColorStop(0,'rgba(255,255,255,'+f.a+')');gr.addColorStop(1,'rgba(214,236,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,f.r,0,6.283);g.fill()}
+    else{g.fillStyle='rgba(255,255,255,'+f.a+')';g.beginPath();g.arc(x,y,f.r,0,6.283);g.fill()}}
+  // เกล็ดพิเศษ (ปุ่มลับ) ลอยตามกงล้อด้านซ้าย
+  const sf=document.createElement('button');sf.id='sf';sf.type='button';sf.setAttribute('aria-hidden','true');sf.tabIndex=-1;document.body.appendChild(sf);
+  let sy=0,sph=R(0,6.28),sx0=0,last=performance.now();
+  const wrapRect=()=>{const w=$('wrap');return w?w.getBoundingClientRect():{left:W*.1,top:0,height:H,width:W*.8}};
+  function place(t){
+    const r=wrapRect(),span=Math.max(120,r.height+80),top=r.top-30;
+    sy=(sy+0)%span;
+    const x=Math.max(6,r.left-6)+Math.sin(t/1700+sph)*14+10,y=top+sy;
+    sf.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';
+  }
+  function live(){const sp=S.sp||{};if(sp.on===false)return false;if(sp.item)return !!S.items.find(x=>x.id===sp.item&&!x.out);return (S.spUsed||0)<(sp.n||1)}
+  function frame(now){
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    g.clearRect(0,0,W,H);
+    for(const f of F){f.y+=f.vy*dt;f.ph+=f.fr*dt;const x=f.x+Math.sin(f.ph)*f.sw;
+      if(f.y>H+10){Object.assign(f,flake(false));f.x=R(0,W)}draw(f,x,f.y)}
+    sf.hidden=!live();
+    if(!sf.hidden){const r=wrapRect(),span=Math.max(120,r.height+80);sy=(sy+R(21,25)*dt)%span;place(now)}
+    requestAnimationFrame(frame)}
+  addEventListener('resize',size);size();
+  if(calm){g.clearRect(0,0,W,H);F.forEach(f=>draw(f,f.x,f.y));const r=wrapRect();sf.style.transform='translate('+(Math.max(6,r.left-2)+8)+'px,'+(r.top+r.height*.35)+'px)';sf.hidden=!live();setInterval(()=>{sf.hidden=!live();const r=wrapRect();sf.style.transform='translate('+(Math.max(6,r.left-2)+8)+'px,'+(r.top+r.height*.35)+'px)'},350)}
+  else requestAnimationFrame(t=>{last=t;frame(t)});
+  // แตะเกล็ดพิเศษ = มอบรางวัลพิเศษให้คนที่เลือกชื่ออยู่ (ไม่ผ่านกงล้อ ไม่เสียรอบ)
+  sf.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();giveSpecial()});
+  window.__snowflake=()=>{const b=sf.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2,w:b.width,h:b.height,hidden:sf.hidden}};
+})();
+function giveSpecial(){
+  const sp=S.sp||{};
+  if(sp.on===false||spinning||!$('ov').hidden)return;
+  const it=sp.item?S.items.find(x=>x.id===sp.item&&!x.out):null;
+  if(sp.item){if(!it)return}else if((S.spUsed||0)>=(sp.n||1))return;
+  const who=curName()||'';                                   // ไม่ต้องเลือกชื่อ: ถ้าไม่ได้เลือก จะบันทึกเป็นผู้กดเกล็ดหิมะ
+  const nm=it?it.name:(sp.name||'รางวัลพิเศษ'),sub=it?it.sub:(sp.sub||''),text=it?((it.sub||it.name)+(it.sub?' ('+it.name+')':'')):nm;
+  S.spUsed=(S.spUsed||0)+1;if(it)it.out=true;
+  const key=who||'*';(S.special[key]=S.special[key]||[]).push(text);
+  if(who&&it&&!S.got[who])S.got[who]=text;                  // นับเป็นของขวัญของคนนั้น หมุนต่อจะได้ปลอบใจในรอบที่เหลือ
+  S.history.unshift({name:nm,sub,who,t:Date.now(),special:1});
+  winner=null;winnerWho=who;winnerRaw=who;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
+  [523,659,784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.3,.14),i*100));
+  $('resIcon').innerHTML=icon(it?(it.icon||'gift'):'star','#c8102e')||icon('star','#c8102e');
+  $('resHead').textContent=(who?who+' · ':'')+'ได้รางวัลพิเศษจากเจ้านาย 🎉';
+  $('resName').textContent=nm;
+  $('resSub').textContent=sub;
+  $('ov').hidden=false;$('ok').focus();
+  save();renderHist();renderRows();renderBoard();drawWheel();
+}
+
 all();
 const cl=window.claude;
 if(!(cl&&cl.use)){
