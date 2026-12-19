@@ -32,6 +32,12 @@ main{display:grid;min-height:100%}
 #who button:disabled{opacity:.4}
 #who.nudge{animation:nudge .5s}
 @keyframes nudge{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#boardSpin{max-width:min(92vw,620px);color:#fff;font-size:clamp(14px,2.2vw,18px);line-height:1.6;text-align:center}
+#boardSpin:empty{display:none}
+#boardSpin b{font-weight:800}
+#board li{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+#board li.done b{color:var(--red)}
+#board{list-style:none;margin:0;padding:0}
 #spin{background:#fff;color:var(--red);font-size:clamp(22px,3vw,30px);font-weight:800;min-height:64px;padding:0 56px;border-radius:999px;box-shadow:0 6px 0 #f0c9ce,0 10px 24px rgba(60,0,8,.35)}
 #spin:active{transform:translateY(3px);box-shadow:0 3px 0 #f0c9ce}
 #spin:disabled{opacity:.6;cursor:default}
@@ -109,6 +115,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
     <div id="who" role="group" aria-label="เลือกชื่อของคุณก่อนหมุน"></div>
     <button id="spin" type="button">หมุน!</button>
     <p id="left"></p>
+    <div id="boardSpin" aria-live="polite"></div>
   </section>
 
   <section id="panel">
@@ -121,6 +128,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
       </label>
       <label class="chk"><input type="checkbox" id="rm"> เอาของขวัญที่ออกแล้วออกจากกงล้อ</label>
       <label class="chk"><input type="checkbox" id="pk"> ให้ผู้หมุนเลือกชื่อตัวเองบนหน้าหมุนก่อนกดหมุน (แนะนำ ถ้าไม่รู้ว่าใครเป็นคนกด) ถ้าปิด จะหมุนตามคิวโดยไม่ถามชื่อ</label>
+      <label class="chk"><input type="checkbox" id="bs"> แสดงสรุป "ใครได้ของใคร" ใต้กงล้อบนหน้าหมุน (ต่อจากผลที่ออกแล้ว)</label>
       <label class="chk"><input type="checkbox" id="c1"> รางวัลปลอบใจออกได้ครั้งเดียวต่อช่อง (ช่องที่ออกแล้วเป็นสีเทา ไม่ออกซ้ำ ไม่หมุนวนไม่จบ)</label>
       <h2 style="margin-top:14px">เพลงประกอบ</h2>
       <p class="note">เพลงในตัวเป็นทำนองคริสต์มาสสาธารณสมบัติ (Jingle Bells, We Wish You a Merry Christmas, Silent Night) อยากใช้ไฟล์เพลงของตัวเองอัปโหลดได้ (ใช้เฉพาะไฟล์ที่มีสิทธิ์ใช้งาน) ไฟล์อยู่ในเครื่องนี้เท่านั้น</p>
@@ -157,7 +165,13 @@ body.big #exitBig{display:inline-flex;align-items:center}
     </div>
 
     <div>
-      <h2>ผลที่ออกแล้ว</h2>
+      <h2>สรุป ใครได้ของใคร</h2>
+      <ol id="board"></ol>
+      <div class="bar" style="margin-top:8px"><button id="cpBoard" type="button">คัดลอกสรุป</button></div>
+    </div>
+
+    <div>
+      <h2>ผลที่ออกแล้ว (ทีละรอบ)</h2>
       <ol id="hist"></ol>
       <p class="note" id="noHist">ยังไม่มีผล ลองกดหมุนดูได้เลย</p>
       <div class="bar"><button id="clearHist" type="button">ล้างผล</button></div>
@@ -184,16 +198,18 @@ const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const g=(n,s)=>({id:'g'+n,name:'หมายเลข '+n,sub:s,icon:'gift',rep:false,out:false});
 const c=n=>({id:'c'+n,name:'รางวัลปลอบใจ',sub:'',icon:'heart',rep:true,out:false});
 const QN=['อานา','เจ้านาย','เอิร์น','ข้าว'];
-const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,c1:true,pick:true,cur:'',v:3,music:true,quota:2,spun:{},fin:{},got:{},rot:[...QN],queueAll:[...QN],sound:true,history:[],items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4)]});
+const QD=['อานา ! ของอานา','เจ้านาย ! ของเจ้านาย','เอิร์น ! ของเอิร์น','ข้าว ! ของน้องข้าว']; // ค่าเริ่มต้น: ห้ามได้ของตัวเอง
+const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',removeWon:true,c1:true,pick:true,board:true,cur:'',v:3,music:true,quota:2,spun:{},fin:{},got:{},rot:[...QN],queueAll:[...QD],sound:true,history:[],items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4)]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function fixS(){
   if(!S||!Array.isArray(S.items))S=defaults();
   if(S.c1===undefined)S.c1=true;
   if(S.pick===undefined)S.pick=true;
+  if(S.board===undefined)S.board=true;
   if(typeof S.cur!=='string')S.cur='';
-  if(S.v!==3){S.v=3;S.music=true;S.quota=S.quota||2;if(!Array.isArray(S.queueAll)||S.v===undefined)S.queueAll=[...QN];S.spun={};S.fin={};S.got={};S.rot=null}
-  if(!Array.isArray(S.queueAll))S.queueAll=[...QN];
+  if(S.v!==3){S.v=3;S.music=true;S.quota=S.quota||2;if(!Array.isArray(S.queueAll)||S.v===undefined)S.queueAll=[...QD];S.spun={};S.fin={};S.got={};S.rot=null}
+  if(!Array.isArray(S.queueAll))S.queueAll=[...QD];
   S.spun=S.spun||{};S.fin=S.fin||{};S.got=S.got||{};if(S.music===undefined)S.music=true;S.quota=Math.max(1,Math.min(5,+S.quota||2));
 }
 fixS();
@@ -211,7 +227,7 @@ function applyHash(){
     if(!c.items.length)return;
     S=defaults();S.title=c.title;S.removeWon=c.removeWon;S.c1=c.c1;S.items=c.items.map(x=>({...x,id:x.id||uid(),out:false,used:false}));
     if(Array.isArray(d.queueAll))S.queueAll=d.queueAll.map(x=>String(x).slice(0,120)).slice(0,40);
-    S.quota=Math.max(1,Math.min(5,+d.quota||2));S.music=d.music!==false;S.pick=d.pick!==false;S.cur='';S.rot=null;S.spun={};S.fin={};S.got={};
+    S.quota=Math.max(1,Math.min(5,+d.quota||2));S.music=d.music!==false;S.pick=d.pick!==false;S.board=d.board!==false;S.cur='';S.rot=null;S.spun={};S.fin={};S.got={};
     fixS();saveLocal();
   }catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
@@ -441,7 +457,7 @@ function done(){
   const tag=(MODE==='admin'||S.pick)&&winnerWho?winnerWho+' · ':'';
   $('resHead').textContent=w.icon==='retry'?'อีกนิดเดียว!':w.rep?tag+'ได้รางวัลปลอบใจ':tag+'ยินดีด้วย ได้รางวัล';
   $('resName').textContent=w.name;
-  $('resSub').textContent=w.rep&&winnerWho?(qLeft(winnerWho)-1>0?'ได้สิทธิ์หมุนอีก '+(qLeft(winnerWho)-1)+' รอบ':'ใช้สิทธิ์หมุนครบแล้ว'):(w.sub||'');
+  $('resSub').textContent=w.rep&&winnerWho?(qLeft(winnerWho)-1>0?'ยังหมุนต่อได้อีก '+(qLeft(winnerWho)-1)+' รอบ กดหมุนได้เลย':'ใช้สิทธิ์หมุนครบแล้ว'):(w.sub||'');
   $('ov').hidden=false;$('ok').focus();
 }
 function closePop(){
@@ -450,11 +466,10 @@ function closePop(){
   const w=winner,who=winnerRaw;winner=null;winnerWho='';winnerRaw='';spinning=false;
   if(w){const it=S.items.find(x=>x.id===w.id);
     if(it){if(!w.rep){if(S.removeWon){snap();it.out=true}}else if(S.c1){snap();it.used=true}}
-    if(who){S.spun[who]=(S.spun[who]||0)+1;let done=false;if(!w.rep){S.fin[who]=true;S.got[who]=w.sub||w.name;done=true}else if(S.spun[who]>=(S.quota||2)){S.fin[who]=true;done=true}
+    if(who){S.spun[who]=(S.spun[who]||0)+1;let done=false;if(!w.rep){S.fin[who]=true;S.got[who]=(w.sub||w.name)+(w.sub?' ('+w.name+')':'');done=true}else if(S.spun[who]>=(S.quota||2)){S.fin[who]=true;done=true}
       if(S.rot[0]===who){S.rot.shift();if(!done)S.rot.push(who)}
-      if(!done&&!S.pick){}
-      S.cur=''}
-    save();renderRows();syncTop()}
+      S.cur=(S.pick&&!done)?who:''}
+    save();renderRows();syncTop();renderBoard()}
   drawWheel();$('spin').focus();
   if(pendingCfg){const d=pendingCfg;pendingCfg=null;applyCfg(d)}
   if(pendingReload)reloadFromStorage();
@@ -488,13 +503,28 @@ function renderRows(){
       <button type="button" class="lnk" data-a="del">ลบช่องนี้</button>
     </div></li>`).join('');
 }
+function boardRows(){
+  return people().filter(p=>p.name).map(p=>{const n=S.spun[p.name]||0;
+    if(S.got[p.name])return {n:p.name,t:S.got[p.name],done:true,k:1};
+    if(S.fin[p.name])return {n:p.name,t:'รางวัลปลอบใจ (ใช้โควต้าครบ '+n+' รอบ)',done:true,k:1};
+    if(n>0)return {n:p.name,t:'ได้ปลอบใจ · เหลือ '+qLeft(p.name)+' รอบ',done:false,k:1};
+    return {n:p.name,t:'ยังไม่ได้หมุน',done:false,k:0}});
+}
+function renderBoard(){
+  const R=boardRows();
+  if($('board'))$('board').innerHTML=R.map(r=>`<li class="${r.done?'done':''}"><b>${esc(r.n)}</b><span>${esc(r.t)}</span></li>`).join('');
+  const sp=$('boardSpin');if(!sp)return;
+  const show=R.filter(r=>r.k);
+  sp.innerHTML=S.board!==false&&show.length?show.map(r=>`<div><b>${esc(r.n)}</b> → ${esc(r.t)}</div>`).join(''):'';
+}
 function renderHist(){
   const tf=new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit'});
   $('hist').innerHTML=S.history.slice(0,50).map(h=>`<li><span>${h.who?esc(h.who)+' ได้ ':''}${esc(h.name)}${h.sub?' · '+esc(h.sub):''}</span><time>${tf.format(new Date(h.t))}</time></li>`).join('');
   $('noHist').hidden=S.history.length>0;$('clearHist').hidden=!S.history.length;
+  renderBoard();
 }
 function syncTop(){
-  $('title').value=S.title;$('head').textContent=S.title||'กงล้อจับฉลาก';$('rm').checked=!!S.removeWon;$('c1').checked=S.c1!==false;$('pk').checked=S.pick!==false;if(document.activeElement!==$('qt')&&dquota===null)$('qt').value=S.quota||2;
+  $('title').value=S.title;$('head').textContent=S.title||'กงล้อจับฉลาก';$('rm').checked=!!S.removeWon;$('c1').checked=S.c1!==false;$('bs').checked=S.board!==false;$('pk').checked=S.pick!==false;if(document.activeElement!==$('qt')&&dquota===null)$('qt').value=S.quota||2;
   $('snd').textContent='เสียง: '+(S.sound?'เปิด':'ปิด');$('undo').disabled=!undoStack.length;
 }
 function all(){syncTop();renderRows();renderQ();renderHist();drawWheel()}
@@ -535,6 +565,8 @@ $('title').addEventListener('focus',()=>{typed=false});
 $('title').addEventListener('input',e=>{if(!typed){snap();typed=true}S.title=e.target.value;$('head').textContent=S.title||'กงล้อจับฉลาก';save();redraw();$('undo').disabled=false});
 $('rm').onchange=e=>{S.removeWon=e.target.checked;save()};
 $('c1').onchange=e=>{S.c1=e.target.checked;save()};
+$('bs').onchange=e=>{S.board=e.target.checked;save();renderBoard()};
+$('cpBoard').onclick=()=>{const t=boardRows().map(r=>r.n+' → '+r.t).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('คัดลอกสรุปแล้ว'),()=>say('คัดลอกไม่ได้ในเครื่องนี้'))};
 $('pk').onchange=e=>{S.pick=e.target.checked;S.cur='';save();drawWheel()};
 $('who').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b||spinning||b.disabled)return;S.cur=b.dataset.n;saveLocal();drawWheel()});
 const giftKeys=()=>S.items.filter(x=>!x.rep).map(x=>({k:(x.sub||x.name).trim(),l:x.name+(x.sub?' · '+x.sub:'')})).filter(x=>x.k);
@@ -574,7 +606,7 @@ $('qsave').onclick=()=>{
 };
 $('mklink').onclick=()=>{
   if(dirty()){say('มีการแก้ที่ยังไม่ได้บันทึก กด "บันทึกการตั้งค่า" ก่อน');return}
-  const c=norm(S),o={...c,queueAll:S.queueAll,quota:S.quota,music:S.music!==false,pick:S.pick!==false};
+  const c=norm(S),o={...c,queueAll:S.queueAll,quota:S.quota,music:S.music!==false,pick:S.pick!==false,board:S.board!==false};
   const base=location.href.replace(/admin\.html.*$/,'').replace(/[?#].*$/,'');
   const url=base+'#c='+b64e(o);
   const t=$('linkOut');t.hidden=false;t.value=url;$('cpLink').hidden=false;t.focus();t.select();
