@@ -32,6 +32,7 @@ main{display:grid;min-height:100%}
 #who button:disabled{opacity:.4}
 #who.nudge{animation:nudge .5s}
 @keyframes nudge{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#musHint{margin:0;color:#fff;font-weight:700;font-size:clamp(13px,2vw,16px);background:rgba(255,255,255,.18);padding:4px 14px;border-radius:999px}
 #boardSpin{max-width:min(92vw,620px);color:#fff;font-size:clamp(14px,2.2vw,18px);line-height:1.6;text-align:center}
 #boardSpin:empty{display:none}
 #boardSpin b{font-weight:800}
@@ -111,6 +112,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
       <button id="exitBig" type="button">ออกจากจอใหญ่</button>
     </div>
     <h1 id="head">จับฉลาก 25 ธ.ค.</h1>
+    <p id="musHint" hidden>♪ แตะหน้าจอ 1 ครั้งเพื่อเปิดเพลง</p>
     <div id="wrap"><svg id="wheel" viewBox="-560 -585 1120 1145" role="img" aria-label="กงล้อรางวัล"></svg></div>
     <div id="who" role="group" aria-label="เลือกชื่อของคุณก่อนหมุน"></div>
     <button id="spin" type="button">หมุน!</button>
@@ -395,6 +397,8 @@ function musNote(f,t,d){
 }
 function musLoop(){
   if(!mus.on||mus.au||!ac)return;
+  if(ac.state!=='running'){setTimeout(musLoop,300);return}      // ยังไม่ได้รับอนุญาตให้เล่นเสียง (ต้องแตะหน้าจอก่อน)
+  if(mus.t<ac.currentTime)mus.t=ac.currentTime+.05;
   while(mus.t<ac.currentTime+.7){
     const tn=TUNES[mus.k],n=tn.seq[mus.i],d=n[1]*60/tn.bpm;
     if(n[0]!=='R')musNote(NT[n[0]],Math.max(mus.t,ac.currentTime),d);
@@ -407,10 +411,22 @@ function musStart(){
   if(!S.music||mus.on)return;
   mus.on=true;
   if(mus.custom){if(!mus.au){mus.au=new Audio(mus.custom);mus.au.loop=true}mus.au.volume=.6;mus.au.play().catch(()=>{});return}
-  if(!ensureAC())return;mus.t=ac.currentTime+.1;musLoop();
+  if(!ensureAC())return;mus.t=0;musLoop();
 }
+function musPlaying(){return !!(S.music&&mus.on&&(mus.au?!mus.au.paused:ac&&ac.state==='running'))}
+function musHint(){const h=$('musHint');if(h)h.hidden=!S.music||musPlaying()}
+// เบราว์เซอร์มือถือไม่ให้เล่นเสียงจนกว่าจะมีการแตะ (pointerdown ไม่นับ ต้องเป็น click/touchend/pointerup) จึงลองปลดล็อกทุกครั้งที่แตะ จนกว่าจะเล่นได้
+function unlockAudio(){
+  if(!S.music){musHint();return}
+  if(ensureAC()&&ac.state!=='running'&&ac.resume){try{ac.resume().then(musHint,()=>{})}catch(e){}}
+  if(!mus.on)musStart();else if(mus.au&&mus.au.paused)mus.au.play().catch(()=>{});
+  musHint();
+}
+['click','touchend','pointerup','keydown'].forEach(t=>addEventListener(t,unlockAudio,true));
+setInterval(musHint,700);
 function musStop(){mus.on=false;if(mus.au){mus.au.pause()}}
-function musSync(){$('mus').textContent='เพลง: '+(S.music?'เปิด':'ปิด');if(S.music)musStart();else musStop()}
+function musSync(){$('mus').textContent='เพลง: '+(S.music?'เปิด':'ปิด');if(S.music)musStart();else musStop();musHint()}
+window.__wheelAudio=()=>({state:ac&&ac.state,on:mus.on,idx:mus.i,tune:mus.k,hint:!$('musHint').hidden});
 // เก็บไฟล์เพลงของผู้ใช้ใน IndexedDB (เฉพาะเครื่องนี้)
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('lucky-wheel',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const idbGet=async k=>{try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}};
@@ -629,7 +645,6 @@ $('rows').addEventListener('change',()=>renderQ());
 $('qreset').onclick=()=>{if(dirty()){say('มีการแก้ที่ยังไม่ได้บันทึก กด "บันทึกการตั้งค่า" ก่อน');return}snap();S.items.forEach(x=>{x.out=false;x.used=false});clearPeople();save();all();say('เริ่มใหม่ ล้างโควต้าและคืนช่องครบแล้ว')};
 $('snd').onclick=()=>{S.sound=!S.sound;save();syncTop()};
 $('mus').onclick=()=>{S.music=!S.music;save();musSync()};
-document.addEventListener('pointerdown',()=>{ensureAC();if(S.music)musStart()},{once:true});
 $('musFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{await idbPut('music',f);await loadMusic();say('ใช้ไฟล์เพลงของคุณแล้ว')}catch(x){say('เก็บไฟล์ไม่ได้ ลองไฟล์ที่เล็กลง')}};
 $('musDel').onclick=async()=>{await idbDel('music');await loadMusic();say('กลับไปใช้เพลงในตัวแล้ว')};
 $('spinLink').textContent=location.href.replace(/admin\.html.*$/,'').replace(/[?#].*$/,'');
