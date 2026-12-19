@@ -134,7 +134,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
       <div class="bar"><label class="main" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;background:var(--red);color:#fff;font-weight:600">เลือกไฟล์เพลง<input type="file" id="musFile" accept="audio/*" hidden></label><button id="musDel" type="button">กลับไปใช้เพลงในตัว</button></div>
       <p class="note" id="musName"></p>
       <h2 style="margin-top:14px">ใครหมุนได้ของใคร</h2>
-      <label class="f">โควต้าหมุนต่อคน (รอบ) ได้ของขวัญแล้วจบ ได้ปลอบใจ หมุนใหม่ได้จนโควต้าหมด
+      <label class="f">จำนวนรอบเริ่มต้นของทุกคน (ตั้งรอบเฉพาะแต่ละคนได้ในกล่องของคนนั้นด้านล่าง) ได้ของขวัญแล้วจบ ได้ปลอบใจ หมุนใหม่ได้จนรอบหมด
         <input type="number" id="qt" min="1" max="5" step="1">
       </label>
       <p class="note">เรียงตามคิวที่จะหมุน (คนที่ 1 ก่อน ได้ปลอบใจแล้วต่อท้ายคิวถ้ายังมีโควต้า) หน้าหมุนจริงจะไม่แสดงชื่อเลย (คนอื่นมองไม่เห็นในหน้าที่แชร์): <b>ห้ามได้ของ</b> = กงล้อจะไม่ให้ช่องนั้นกับคนนี้ (เช่น ห้ามได้ของตัวเอง) / <b>ให้ได้ของ</b> = หมุนแล้วหยุดที่ช่องนั้นเสมอ (ถ้ายังไม่ออก) ถ้ากำหนด ผลจะไม่สุ่มสำหรับคนนี้</p>
@@ -272,8 +272,12 @@ const tw=(t,fs)=>{cv.font=`800 ${fs}px Prompt, Tahoma, sans-serif`;return cv.mea
 const fit=(t,max,w)=>Math.min(max,w/Math.max(1,tw(t,100))*100);
 const pt=(r,a)=>{a*=Math.PI/180;return (r*Math.sin(a)).toFixed(1)+' '+(-r*Math.cos(a)).toFixed(1)};
 const act=()=>S.items.filter(i=>!i.out);
-function parseQ(l){const t=String(l||'');const m=t.match(/^\s*([^>!]*?)\s*(?:>\s*([^!]*?))?\s*(?:!\s*(.*))?\s*$/)||[];return{raw:t,name:(m[1]||t).trim(),force:(m[2]||'').trim(),ban:(m[3]||'').split(',').map(x=>x.trim()).filter(Boolean)}}
-const qLeft=n=>Math.max(0,(S.quota||2)-(S.spun[n]||0));
+function parseQ(l){let t=String(l||'');let rounds=0,first='';
+  for(let k=0;k<3;k++){const m=t.match(/\s*([#@])\s*([^\s#@]+)\s*$/);if(!m)break;if(m[1]==='#')rounds=Math.max(1,Math.min(5,+m[2]||0));else first=(m[2]==='c'||m[2]==='g')?m[2]:'';t=t.slice(0,m.index)}
+  const m=t.match(/^\s*([^>!]*?)\s*(?:>\s*([^!]*?))?\s*(?:!\s*(.*))?\s*$/)||[];
+  return{raw:t,rounds,first,name:(m[1]||t).trim(),force:(m[2]||'').trim(),ban:(m[3]||'').split(',').map(x=>x.trim()).filter(Boolean)}}
+const quotaOf=n=>{const p=people().find(x=>x.name===n);return (p&&p.rounds)||S.quota||2};
+const qLeft=n=>Math.max(0,quotaOf(n)-(S.spun[n]||0));
 const people=()=>(S.queueAll||[]).map(parseQ);
 const curName=()=>S.pick?(S.cur&&!S.fin[S.cur]?S.cur:''):(S.rot[0]||'');
 function renderWho(){
@@ -427,7 +431,11 @@ function spin(){
   let allow=pool.filter(x=>x.rep||(okBan(x)&&feas(ppl,gifts.filter(g=>g.id!==x.id))));
   if(!allow.length)allow=pool.filter(okBan);if(!allow.length)allow=pool;
   const forced=pq.force?pool.find(x=>!x.rep&&hit(x,pq.force)):null;
-  winner=forced||allow[Math.floor(Math.random()*allow.length)];const i=L.indexOf(winner);
+  const pick=a=>a[Math.floor(Math.random()*a.length)],nth=S.spun[cur]||0;let w=null;
+  if(pq.first==='c'&&nth===0){const c=pool.filter(x=>x.rep);if(c.length)w=pick(c)}
+  if(!w&&(pq.first==='g'||(pq.first==='c'&&nth>0))){const g=allow.filter(x=>!x.rep);if(forced)w=forced;else if(g.length)w=pick(g)}
+  if(!w)w=forced||pick(allow);
+  winner=w;const i=L.indexOf(winner);
   const jit=(Math.random()-.5)*st*.7;
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const turns=calm?1:6+Math.floor(Math.random()*3);
@@ -466,7 +474,7 @@ function closePop(){
   const w=winner,who=winnerRaw;winner=null;winnerWho='';winnerRaw='';spinning=false;
   if(w){const it=S.items.find(x=>x.id===w.id);
     if(it){if(!w.rep){if(S.removeWon){snap();it.out=true}}else if(S.c1){snap();it.used=true}}
-    if(who){S.spun[who]=(S.spun[who]||0)+1;let done=false;if(!w.rep){S.fin[who]=true;S.got[who]=(w.sub||w.name)+(w.sub?' ('+w.name+')':'');done=true}else if(S.spun[who]>=(S.quota||2)){S.fin[who]=true;done=true}
+    if(who){S.spun[who]=(S.spun[who]||0)+1;let done=false;if(!w.rep){S.fin[who]=true;S.got[who]=(w.sub||w.name)+(w.sub?' ('+w.name+')':'');done=true}else if(S.spun[who]>=quotaOf(who)){S.fin[who]=true;done=true}
       if(S.rot[0]===who){S.rot.shift();if(!done)S.rot.push(who)}
       S.cur=(S.pick&&!done)?who:''}
     save();renderRows();syncTop();renderBoard()}
@@ -570,20 +578,22 @@ $('cpBoard').onclick=()=>{const t=boardRows().map(r=>r.n+' → '+r.t).join('\n')
 $('pk').onchange=e=>{S.pick=e.target.checked;S.cur='';save();drawWheel()};
 $('who').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b||spinning||b.disabled)return;S.cur=b.dataset.n;saveLocal();drawWheel()});
 const giftKeys=()=>S.items.filter(x=>!x.rep).map(x=>({k:(x.sub||x.name).trim(),l:x.name+(x.sub?' · '+x.sub:'')})).filter(x=>x.k);
-const clean=t=>String(t||'').replace(/[>!\n]/g,'').trim();
-const lineOf=(n,f,b)=>clean(n)+(f?' > '+clean(f):'')+(b?' ! '+clean(b):'');
+const clean=t=>String(t||'').replace(/[>!#@\n]/g,'').trim();
+const lineOf=(n,f,b,r,fi)=>clean(n)+(f?' > '+clean(f):'')+(b?' ! '+clean(b):'')+(r?' # '+r:'')+(fi?' @ '+fi:'');
 let dq=null,dquota=null;                    // ฉบับร่างของรายชื่อ/โควต้า ใช้จนกว่าจะกดบันทึก
 const dirty=()=>dq!==null||dquota!==null;
 const qSrc=()=>dq||S.queueAll||[];
 function qSummary(){
   const G=giftKeys();const lab=k=>{const g=G.find(x=>x.k===k);return g?g.l.replace(/ · /,' ').trim():k};
-  return (S.queueAll||[]).map((l,i)=>{const q=parseQ(l);const r=[];if(q.force)r.push('ให้ได้ '+lab(q.force));if(q.ban[0])r.push('ห้ามได้ '+lab(q.ban[0]));return (i+1)+'. '+q.name+' — '+(r.join(' · ')||'สุ่มตามปกติ')}).join('\n')+'\nโควต้า '+(S.quota||2)+' รอบต่อคน';
+  return (S.queueAll||[]).map((l,i)=>{const q=parseQ(l);const r=[];if(q.force)r.push('ให้ได้ '+lab(q.force));if(q.ban[0])r.push('ห้ามได้ '+lab(q.ban[0]));if(q.first==='c')r.push('ปลอบใจก่อน แล้วของขวัญ'+((q.rounds||S.quota||2)<2?' (⚠ รอบเดียว จะไม่ได้ของขวัญ)':''));if(q.first==='g')r.push('ของขวัญก่อน');return (i+1)+'. '+q.name+' — หมุนได้ '+(q.rounds||S.quota||2)+' รอบ · '+(r.join(' · ')||'สุ่มตามปกติ')}).join('\n')+'\n(ค่าเริ่มต้น '+(S.quota||2)+' รอบต่อคน)';
 }
 function qFlags(){$('qdirty').hidden=!dirty();$('qsave').classList.toggle('dirty',dirty());$('qsave').textContent=dirty()?'บันทึกการตั้งค่า (มีการแก้ที่ยังไม่บันทึก)':'บันทึกการตั้งค่า'}
 function renderQ(){
   const G=giftKeys(),opt=(v)=>G.map(x=>`<option value="${esc(x.k)}"${v===x.k?' selected':''}>${esc(x.l)}</option>`).join('');
   $('qrows').innerHTML=qSrc().map((l,i)=>{const q=parseQ(l);return `<li data-i="${i}">
     <input type="text" class="qn" data-q="name" value="${esc(q.name)}" placeholder="ชื่อ" maxlength="30" aria-label="ชื่อ คนที่ ${i+1}">
+    <label>หมุนได้กี่รอบ<select data-q="rounds" aria-label="หมุนได้กี่รอบ"><option value=""${q.rounds?'':' selected'}>ใช้ค่าเริ่มต้น (${dquota!==null?dquota:(S.quota||2)} รอบ)</option>${[1,2,3,4,5].map(n=>`<option value="${n}"${q.rounds===n?' selected':''}>${n} รอบ</option>`).join('')}</select></label>
+    <label>ผลที่จะได้ตอนกดชื่อ<select data-q="first" aria-label="ผลรอบแรก"><option value=""${q.first?'':' selected'}>สุ่มตามปกติ</option><option value="c"${q.first==='c'?' selected':''}>รางวัลปลอบใจ (ตัวเลข) ก่อน แล้วค่อยของขวัญ</option><option value="g"${q.first==='g'?' selected':''}>หมายเลขของขวัญของเพื่อนก่อนเลย</option></select></label>
     <label>ห้ามได้ของ<select data-q="ban" aria-label="ห้ามได้"><option value="">ไม่ห้าม</option>${opt(q.ban[0]||'')}</select></label>
     <label>ให้ได้ของ<select data-q="force" aria-label="กำหนดให้ได้"><option value="">สุ่มตามปกติ</option>${opt(q.force)}</select></label>
     <div class="qb"><span class="note">คนที่ ${i+1}</span><button type="button" class="lnk" data-a="qdel">ลบคนนี้</button></div></li>`}).join('');
@@ -593,7 +603,7 @@ function renderQ(){
 function clearPeople(){S.spun={};S.fin={};S.got={};S.cur='';S.rot=people().map(p=>p.name)}
 function editQ(list){dq=list.slice(0,40);qFlags();$('qsum').textContent=''}
 $('qt').oninput=e=>{dquota=Math.max(1,Math.min(5,+e.target.value||2));qFlags();$('qsum').textContent=''};
-$('qrows').addEventListener('input',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;const L=[...qSrc()];const q=parseQ(L[i]);const k=e.target.dataset.q;if(k==='name')q.name=e.target.value;if(k==='ban')q.ban=e.target.value?[e.target.value]:[];if(k==='force')q.force=e.target.value;L[i]=lineOf(q.name,q.force,q.ban[0]||'');editQ(L)});
+$('qrows').addEventListener('input',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;const L=[...qSrc()];const q=parseQ(L[i]);const k=e.target.dataset.q;if(k==='name')q.name=e.target.value;if(k==='ban')q.ban=e.target.value?[e.target.value]:[];if(k==='force')q.force=e.target.value;if(k==='rounds')q.rounds=+e.target.value||0;if(k==='first')q.first=e.target.value;L[i]=lineOf(q.name,q.force,q.ban[0]||'',q.rounds,q.first);editQ(L)});
 $('qrows').addEventListener('click',e=>{const b=e.target.closest('button[data-a=qdel]');if(!b)return;const i=+b.closest('li').dataset.i;const L=[...qSrc()];L.splice(i,1);editQ(L);renderQ()});
 $('qadd').onclick=()=>{editQ([...qSrc(),'คนใหม่']);renderQ()};
 $('qsave').onclick=()=>{
