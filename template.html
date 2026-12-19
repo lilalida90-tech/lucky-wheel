@@ -553,7 +553,7 @@ document.addEventListener('keydown',e=>{
   function place(t){
     const r=wrapRect(),span=Math.max(120,r.height+80),top=r.top-30;
     sy=(sy+0)%span;
-    const sb=$('spin').getBoundingClientRect(),x=sb.left+sb.width/2-5,y=sb.bottom+90;   // อยู่กับที่ ใต้ปุ่มหมุน ห่างนิ้ว
+    const sb=$('spin').getBoundingClientRect(),x=sb.left+sb.width/2-5,y=sb.bottom+55;   // อยู่กับที่ ใต้ปุ่มหมุน ห่างนิ้ว
     sf.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';
   }
   function live(){return !armed&&!(S.sp&&S.sp.done)&&!!bossItem()}
