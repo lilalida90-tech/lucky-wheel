@@ -24,6 +24,13 @@ main{display:grid;min-height:100%}
 #wheel{width:100%;height:100%;display:block;cursor:pointer;filter:drop-shadow(0 14px 22px rgba(60,0,8,.45))}
 #musHint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:7;margin:0;color:#fff;white-space:nowrap;font-weight:700;font-size:clamp(13px,2vw,16px);background:rgba(255,255,255,.18);padding:4px 14px;border-radius:999px}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:min(92vw,620px)}
+#who:empty{display:none}
+#who .lab{width:100%;text-align:center;font-weight:700;font-size:clamp(14px,2.3vw,18px);opacity:.95}
+#who button{background:rgba(255,255,255,.16);color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:999px;min-height:46px;padding:0 20px;font-size:clamp(16px,2.6vw,21px);font-weight:800}
+#who button.on{background:#fff;color:var(--red);border-color:#fff}
+#who.nudge{animation:nudge .5s}
+@keyframes nudge{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 #sf{position:fixed;left:0;top:0;width:7px;height:7px;border-radius:50%;padding:0;min-height:0;border:0;background:#ab111e;box-shadow:none;z-index:6;opacity:1;animation:none;will-change:transform;cursor:default;-webkit-tap-highlight-color:transparent}
 #sf::before{content:'';position:absolute;inset:-24px;border-radius:50%}
 #sf:focus{outline:none}
@@ -95,6 +102,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
     <h1 id="head">จับฉลาก 25 ธ.ค.</h1>
     <p id="musHint" hidden>♪ แตะหน้าจอ 1 ครั้งเพื่อเปิดเพลง</p>
     <div id="wrap"><svg id="wheel" viewBox="-560 -585 1120 1145" role="img" aria-label="กงล้อรางวัล"></svg></div>
+    <div id="who" role="group" aria-label="เลือกชื่อของคุณก่อนหมุน"></div>
     <button id="spin" type="button">หมุน!</button>
     <p id="left"></p>
   </section>
@@ -233,10 +241,13 @@ const cv=document.createElement('canvas').getContext('2d');
 const tw=(t,fs)=>{cv.font=`800 ${fs}px Prompt, Tahoma, sans-serif`;return cv.measureText(t).width};
 const fit=(t,max,w)=>Math.min(max,w/Math.max(1,tw(t,100))*100);
 const pt=(r,a)=>{a*=Math.PI/180;return (r*Math.sin(a)).toFixed(1)+' '+(-r*Math.cos(a)).toFixed(1)};
+const ownerOf=i=>i.rep?'':(i.sub||'').replace(/^ของ\s*/,'').trim();
+const owners=()=>[...new Set(S.items.filter(i=>!i.rep).map(ownerOf).filter(Boolean))];
+let me='';   // คนที่กำลังหมุน (เลือกชื่อก่อนหมุน) จะไม่ได้ของตัวเอง
 const bossItem=()=>S&&S.sp&&S.sp.on!==false&&S.sp.item?S.items.find(x=>x.id===S.sp.item&&!x.out&&!x.used):null;
 let armed=false;   // แตะเกล็ดลับแล้ว: การหมุนครั้งถัดไปจะได้ของเจ้านาย (เก็บในหน่วยความจำ รีโหลดหน้าแล้วหาย)
 const act=()=>S.items.filter(i=>!i.out);
-const poolOf=L=>{const b=bossItem();return L.filter(x=>!x.used&&(!b||x.id!==b.id))};
+const poolOf=L=>{const b=bossItem();return L.filter(x=>!x.used&&(!b||x.id!==b.id)&&!(me&&ownerOf(x)===me))};
 function split(t){
   const sp=[...t.matchAll(/ /g)].map(m=>m.index);
   if(!sp.length)return [t];
@@ -249,6 +260,13 @@ function colors(i,n){
 }
 
 let rot=0,ptr=0;
+function renderWho(){
+  const w=$('who');if(!w)return;const os=owners();
+  if(me&&!os.includes(me))me='';
+  w.innerHTML=os.length?'<div class="lab">ใครหมุน? เลือกชื่อของคุณ (จะไม่ได้ของตัวเอง)</div>'+os.map(o=>`<button type="button" data-o="${esc(o)}" class="${o===me?'on':''}">${esc(o)}</button>`).join(''):'';
+  drawWheel();
+}
+$('who').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||spinning)return;me=me===b.dataset.o?'':b.dataset.o;renderWho();$('left').textContent=''});
 function drawWheel(){
   const L=act(),n=L.length,R=470,st=360/Math.max(n,1);
   let h='';
@@ -272,7 +290,7 @@ function drawWheel(){
       <circle cx="0" cy="-548" r="12" fill="#fff"/>
     </g>`;
   const free=poolOf(L).length+(armed&&bossItem()?1:0);
-  $('left').textContent=!n?(MODE==='admin'?'เพิ่มช่องด้านล่างก่อนหมุน':''):!free?'ของในกงล้อออกครบแล้ว 🎉':'';
+  $('left').textContent=!n?(MODE==='admin'?'เพิ่มช่องด้านล่างก่อนหมุน':''):!free?(me&&S.items.some(x=>!x.out&&!x.used&&!x.rep)?'ไม่เหลือของที่ '+me+' หมุนได้แล้ว':'ของในกงล้อออกครบแล้ว 🎉'):'';
   $('spin').disabled=spinning||n<2||!free;
 }
 function seg(it,a,st,fg){
@@ -379,7 +397,8 @@ let spinning=false,winner=null;
 function spin(){
   reloadFromStorage();
   const L=act();if(spinning||L.length<2)return;
-  const b=bossItem(),pool=poolOf(L);if(armed&&b&&L.includes(b)){pool.length=0;pool.push(b)}if(!pool.length){armed=false;drawWheel();return}
+  if(owners().length&&!me){const w=$('who');w.classList.remove('nudge');void w.offsetWidth;w.classList.add('nudge');$('left').textContent='เลือกชื่อของคุณก่อนหมุน';return}
+  const b=bossItem(),pool=poolOf(L);if(armed&&b&&L.includes(b)&&ownerOf(b)!==me){pool.length=0;pool.push(b)}if(!pool.length){armed=false;drawWheel();return}
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
   spinning=true;$('spin').disabled=true;
   const n=L.length,st=360/n;
@@ -407,7 +426,8 @@ function done(){
   const w=winner;
   if(S.sp&&S.sp.item===w.id)S.sp.done=true;
   armed=false;
-  S.history.unshift({name:w.name,sub:w.sub,t:Date.now()});
+  S.history.unshift({name:w.name,sub:w.sub,t:Date.now(),by:me});
+  me='';renderWho();
   save();renderHist();
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,.12),i*110));
   const fg='#c8102e';
@@ -458,7 +478,7 @@ function renderRows(){
 }
 function renderHist(){
   const tf=new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit'});
-  $('hist').innerHTML=S.history.slice(0,50).map(h=>`<li><span>${h.special?'🎁 ':''}${esc(h.name)}${h.sub?' · '+esc(h.sub):''}</span><time>${tf.format(new Date(h.t))}</time></li>`).join('');
+  $('hist').innerHTML=S.history.slice(0,50).map(h=>`<li><span>${h.special?'🎁 ':''}${h.by?esc(h.by)+' ได้ ':''}${esc(h.name)}${h.sub?' · '+esc(h.sub):''}</span><time>${tf.format(new Date(h.t))}</time></li>`).join('');
   $('noHist').hidden=S.history.length>0;$('clearHist').hidden=!S.history.length;
 }
 function syncTop(){
@@ -466,7 +486,7 @@ function syncTop(){
   $('spOn').checked=S.sp.on!==false;
   $('snd').textContent='เสียง: '+(S.sound?'เปิด':'ปิด');$('undo').disabled=!undoStack.length;
 }
-function all(){syncTop();renderRows();renderSp();renderHist();drawWheel()}
+function all(){renderWho();syncTop();renderRows();renderSp();renderHist();drawWheel()}
 const say=t=>{$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').textContent='',3500)};
 
 let pending=false,typed=false;
@@ -581,7 +601,7 @@ document.addEventListener('keydown',e=>{
   else requestAnimationFrame(t=>{last=t;frame(t)});
   // แตะเกล็ดพิเศษ = มอบรางวัลพิเศษให้คนที่เลือกชื่ออยู่ (ไม่ผ่านกงล้อ ไม่เสียรอบ)
   if(/find/.test(location.search+location.hash)){sf.dataset.find=1;sf.style.width=sf.style.height='22px';sf.style.margin='-6px 0 0 -6px';sf.style.background='#ff2d55';sf.style.boxShadow='0 0 0 3px #fff,0 0 14px 6px #ff2d55';sf.style.opacity=1;sf.style.animation='none'}
-  sf.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!live()||spinning||armed)return;armed=true;sf.hidden=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}drawWheel()});
+  sf.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!live()||spinning||armed||(me&&ownerOf(bossItem())===me))return;armed=true;sf.hidden=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}drawWheel()});
   window.__snowflake=()=>{const b=sf.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2,w:b.width,h:b.height,hidden:sf.hidden}};
 })();
 all();
