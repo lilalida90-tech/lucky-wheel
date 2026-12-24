@@ -42,6 +42,12 @@ main{display:grid;min-height:100%}
 #spin:active{transform:translateY(3px);box-shadow:0 3px 0 #f0c9ce}
 #spin:disabled{opacity:.6;cursor:default}
 #left{font-size:15px;opacity:.9;margin:0}
+#pubHist{width:min(92vw,480px);background:rgba(0,0,0,.16);border-radius:16px;padding:10px 14px 6px;margin-top:58px}
+#pubHist h3{margin:0 0 6px;font-size:15px;text-align:center;opacity:.95}
+#pubHist ol{list-style:none;margin:0;padding:0;max-height:34vh;overflow:auto}
+#pubHist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(255,255,255,.18);font-size:15px}
+#pubHist li:first-child{border-top:0}
+#pubHist time{opacity:.7;white-space:nowrap}
 #tools{position:absolute;top:14px;right:max(16px,2vw);display:flex;gap:8px}
 @media(max-width:700px){#tools{position:static;align-self:flex-end;order:-1;margin:-6px 0 -4px}#tools button{min-height:38px;font-size:14px;padding:0 12px}}
 #tools button{background:rgba(255,255,255,.16);color:#fff;font-size:15px}
@@ -107,6 +113,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
     <div id="who" role="group" aria-label="เลือกชื่อของคุณก่อนหมุน"></div>
     <button id="spin" type="button">หมุน!</button>
     <p id="left"></p>
+    <section id="pubHist" hidden><h3>ใครได้อะไรแล้ว</h3><ol id="pubList"></ol></section>
   </section>
 
   <section id="panel">
@@ -496,6 +503,7 @@ function renderRows(){
 function renderHist(){
   const tf=new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit'});
   $('hist').innerHTML=S.history.slice(0,50).map(h=>`<li><span>${h.special?'🎁 ':''}${h.by?esc(h.by)+' ได้ ':''}${esc(h.name)}${h.sub?' · '+esc(h.sub):''}</span><time>${tf.format(new Date(h.t))}</time></li>`).join('');
+  const ph=$('pubHist');if(ph){ph.hidden=MODE!=='spin'||!S.history.length;$('pubList').innerHTML=S.history.slice(0,50).map(h=>`<li><span>${h.by?esc(h.by)+' ได้ ':''}${esc(h.name)}${h.sub?' · '+esc(h.sub):''}</span><time>${tf.format(new Date(h.t))}</time></li>`).join('')}
   $('noHist').hidden=S.history.length>0;$('clearHist').hidden=!S.history.length;
 }
 function syncTop(){
