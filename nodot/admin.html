@@ -32,7 +32,7 @@ main{display:grid;min-height:100%}
 #who button.on{background:#fff;color:var(--red);border-color:#fff}
 #who.nudge{animation:nudge .5s}
 @keyframes nudge{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-#sf,#sf2{position:fixed;left:0;top:0;width:7px;height:7px;border-radius:50%;padding:0;min-height:0;border:0;background:#ab111e;box-shadow:none;z-index:6;opacity:1;animation:none;will-change:transform;cursor:default;-webkit-tap-highlight-color:transparent}
+#sf,#sf2{position:fixed;left:0;top:0;width:7px;height:7px;border-radius:50%;padding:0;min-height:0;border:0;background:transparent;box-shadow:none;z-index:6;opacity:1;animation:none;will-change:transform;cursor:default;-webkit-tap-highlight-color:transparent}
 #sf::before{content:'';position:absolute;inset:-24px;border-radius:50%}
 #sf2::before{content:'';position:absolute;inset:-9px;border-radius:50%}   /* พื้นที่แตะเล็กกว่า ไม่ให้บังปุ่มหมุน */
 #sf:focus,#sf2:focus{outline:none}
@@ -41,6 +41,8 @@ main{display:grid;min-height:100%}
 #spin{background:#fff;color:var(--red);font-size:clamp(22px,3vw,30px);font-weight:800;min-height:64px;padding:0 56px;border-radius:999px;box-shadow:0 6px 0 #f0c9ce,0 10px 24px rgba(60,0,8,.35)}
 #spin:active{transform:translateY(3px);box-shadow:0 3px 0 #f0c9ce}
 #spin:disabled{opacity:.6;cursor:default}
+#stage{isolation:isolate}
+#bgPhoto{position:absolute;z-index:-1;pointer-events:none;mix-blend-mode:multiply;background-repeat:no-repeat;background-size:100% 100%;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 28%);mask-image:linear-gradient(to bottom,transparent 0,#000 28%)}
 #left{font-size:15px;opacity:.9;margin:0}
 #pubHist{width:min(92vw,480px);background:rgba(0,0,0,.16);border-radius:16px;padding:10px 14px 6px;margin-top:58px}
 #pubHist h3{margin:0 0 6px;font-size:15px;text-align:center;opacity:.95}
@@ -48,6 +50,7 @@ main{display:grid;min-height:100%}
 #pubHist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(255,255,255,.18);font-size:15px}
 #pubHist li:first-child{border-top:0}
 #pubHist time{opacity:.7;white-space:nowrap}
+#pubClear{display:block;margin:6px auto 8px;min-height:36px;padding:0 14px;font-size:13px;background:rgba(255,255,255,.14);color:#fff;border-radius:10px}
 #tools{position:absolute;top:14px;right:max(16px,2vw);display:flex;gap:8px}
 @media(max-width:700px){#tools{position:static;align-self:flex-end;order:-1;margin:-6px 0 -4px}#tools button{min-height:38px;font-size:14px;padding:0 12px}}
 #tools button{background:rgba(255,255,255,.16);color:#fff;font-size:15px}
@@ -113,7 +116,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
     <div id="who" role="group" aria-label="เลือกชื่อของคุณก่อนหมุน"></div>
     <button id="spin" type="button">หมุน!</button>
     <p id="left"></p>
-    <section id="pubHist" hidden><h3>ใครได้อะไรแล้ว</h3><ol id="pubList"></ol></section>
+    <section id="pubHist" hidden><h3>ใครได้อะไรแล้ว</h3><ol id="pubList"></ol><button id="pubClear" type="button">ล้างประวัติ</button></section>
   </section>
 
   <section id="panel">
@@ -128,6 +131,12 @@ body.big #exitBig{display:inline-flex;align-items:center}
       <p class="note">เพลงในตัวเป็นทำนองคริสต์มาสสาธารณสมบัติ (Jingle Bells, We Wish You a Merry Christmas, Silent Night) อยากใช้ไฟล์เพลงของตัวเองอัปโหลดได้ (ใช้เฉพาะไฟล์ที่มีสิทธิ์ใช้งาน) ไฟล์อยู่ในเครื่องนี้เท่านั้น</p>
       <div class="bar"><label class="main" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;background:var(--red);color:#fff;font-weight:600">เลือกไฟล์เพลง<input type="file" id="musFile" accept="audio/*" hidden></label><button id="musDel" type="button">กลับไปใช้เพลงในตัว</button></div>
       <p class="note" id="musName"></p>
+      <h2 style="margin-top:14px">รูปพื้นหลัง</h2>
+      <p class="note">รูปจะถูกเก็บไว้ในเบราว์เซอร์ของเครื่องนี้เท่านั้น ไม่ได้อัปโหลดขึ้นเว็บ คนอื่นเปิดเว็บเองจะไม่เห็นรูป ต้องเลือกรูปบนเครื่องที่ใช้ฉายกงล้อ (เปิดหน้าตั้งค่านี้บนเครื่องเดียวกัน)</p>
+      <div class="bar"><label class="main" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;background:var(--red);color:#fff;font-weight:600">เลือกรูปพื้นหลัง<input type="file" id="bgFile" accept="image/*" hidden></label><button id="bgDel" type="button">เอารูปออก</button></div>
+      <label class="f">ความเข้มของรูป<input type="range" id="bgOp" min="10" max="90" step="5"></label>
+      <label class="f">ขนาดรูป<input type="range" id="bgZ" min="50" max="250" step="5"></label>
+      <label class="f">ตำแหน่งรูปขึ้น-ลง (0 = บน, 100 = ล่าง)<input type="range" id="bgY" min="0" max="100" step="5"></label>
       <h2 style="margin-top:14px">กติกาพิเศษ: เอิร์นได้ของพี่โป้</h2>
       <p class="note">เปิด (ค่าเริ่มต้น) = ของพี่โป้ออกได้เฉพาะตอนที่แตะ "จุดลับที่สอง" (อยู่ชิดขอบบนของปุ่มหมุน ตรงกลาง ให้เอิร์นแตะ) แล้วหมุน หรือถ้าเปิด "เลือกชื่อ" ก็คือเลือกชื่อเอิร์นแล้วหมุน คนอื่นไม่มีทางได้ ปิด = ของพี่โป้ออกให้ใครก็ได้</p>
       <label class="chk"><input type="checkbox" id="askName"> ให้เลือกชื่อก่อนหมุน (ห้ามจับได้ของตัวเอง) ปิดไว้ = ไม่มีปุ่มชื่อ</label>
@@ -184,7 +193,7 @@ const ICONS=[['gift','ของขวัญ'],['heart','หัวใจ'],['star
 const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const g=(n,s)=>({id:'g'+n,name:'หมายเลข '+n,sub:s,icon:'gift',rep:false,out:false});
 const c=n=>({id:'c'+n,name:'รางวัลปลอบใจ',sub:'',icon:'heart',rep:true,out:false});
-const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',v:4,music:true,sound:true,history:[],sp:{on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1},spUsed:0,special:{},pin:{on:true,who:'เอิร์น',owner:'พี่โป้'},pohAdded:true,askName:false,items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4),g(5,'ของพี่โป้')]});
+const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',v:4,music:true,sound:true,history:[],sp:{on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1},spUsed:0,special:{},pin:{on:true,who:'เอิร์น',owner:'พี่โป้'},pohAdded:true,askName:false,bgOp:.45,bgY:1,bgZ:1,bgRev:0,items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4),g(5,'ของพี่โป้')]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function fixS(){
@@ -192,7 +201,7 @@ function fixS(){
   if(S.v!==4){S.v=4;S.items.forEach(x=>{x.out=false;x.used=false})}   // กติกาใหม่ (หมุนอิสระ): เริ่มรอบใหม่
   if(!S.sp||typeof S.sp!=='object')S.sp={on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1};
   if(S.sp.item===undefined){const bi=S.items.find(x=>!x.rep&&/เจ้านาย/.test((x.name||'')+' '+(x.sub||'')));S.sp.item=bi?bi.id:''}
-  if(!S.pin)S.pin={on:true,who:'เอิร์น',owner:'พี่โป้'};S.pin.on=S.pin.on!==false;S.askName=S.askName===true;
+  if(!S.pin)S.pin={on:true,who:'เอิร์น',owner:'พี่โป้'};S.pin.on=S.pin.on!==false;S.askName=S.askName===true;if(typeof S.bgOp!=='number')S.bgOp=.45;if(typeof S.bgY!=='number'||S.bgRev===0&&S.bgY===.2)S.bgY=1;if(typeof S.bgZ!=='number')S.bgZ=1;S.bgRev=+S.bgRev||0;
   if(!S.pohAdded){S.pohAdded=true;if(!S.items.some(x=>!x.rep&&/พี่โป้/.test(x.sub||'')))S.items.push(g(5,'ของพี่โป้'))}
   S.sp.n=Math.max(1,Math.min(5,+S.sp.n||1));S.spUsed=+S.spUsed||0;S.special=S.special||{};
   if(S.music===undefined)S.music=true;if(S.sound===undefined)S.sound=true;if(!Array.isArray(S.history))S.history=[];
@@ -414,6 +423,31 @@ const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('lucky-wheel',1);r.on
 const idbGet=async k=>{try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}};
 const idbPut=async(k,v)=>{const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})};
 const idbDel=async k=>{try{const d=await idb();return await new Promise(ok=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=ok;t.onerror=ok})}catch(e){}};
+// ---------- รูปพื้นหลัง (เก็บในเบราว์เซอร์เครื่องนี้ ไม่ขึ้นเว็บ) ----------
+const photo={img:null,url:'',rev:-1,cv:null,key:''};
+async function loadPhoto(){
+  const b=await idbGet('photo');if(photo.url){URL.revokeObjectURL(photo.url);photo.url=''}
+  photo.img=null;photo.cv=null;
+  if(!b){applyPhoto();return}
+  photo.url=URL.createObjectURL(b);const im=new Image();im.onload=()=>{photo.img=im;applyPhoto()};im.src=photo.url;
+}
+function applyPhoto(){
+  const st=$('stage');if(!st)return;
+  if(photo.rev!==S.bgRev){photo.rev=S.bgRev;loadPhoto();return}
+  let el=$('bgPhoto');
+  if(!photo.img){if(el)el.remove();bgFields();return}
+  if(!el){el=document.createElement('div');el.id='bgPhoto';st.prepend(el)}
+  el.style.backgroundImage='url("'+photo.url+'")';el.style.opacity=S.bgOp;
+  const w=st.clientWidth,h=st.clientHeight,iw=w*S.bgZ,ih=iw*photo.img.naturalHeight/photo.img.naturalWidth;
+  el.style.width=iw+'px';el.style.height=ih+'px';el.style.left=((w-iw)/2)+'px';el.style.top=((h-ih)*S.bgY)+'px';
+  bgFields();
+}
+function bgFields(){const o=$('bgOp');if(o&&document.activeElement!==o)o.value=Math.round(S.bgOp*100);const y=$('bgY');if(y&&document.activeElement!==y)y.value=Math.round(S.bgY*100);const z=$('bgZ');if(z&&document.activeElement!==z)z.value=Math.round(S.bgZ*100)}
+if(window.ResizeObserver)new ResizeObserver(()=>{if($('bgPhoto'))applyPhoto()}).observe(document.documentElement);
+async function shrink(f){
+  const bm=await createImageBitmap(f),sc=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);
+  c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));
+}
 async function loadMusic(){const b=await idbGet('music');if(mus.au){mus.au.pause();mus.au=null}mus.custom=b?URL.createObjectURL(b):null;if($('musName'))$('musName').textContent=b?'ใช้ไฟล์ของคุณ: '+(b.name||'เพลงของฉัน'):'ใช้เพลงคริสต์มาสในตัว';if(mus.on){mus.on=false;musStart()}}
 let spinning=false,winner=null;
 function spin(){
@@ -509,6 +543,7 @@ function renderHist(){
 function syncTop(){
   $('title').value=S.title;$('head').textContent=S.title||'กงล้อจับฉลาก';
   $('spOn').checked=S.sp.on!==false;$('pinOn').checked=!!(S.pin&&S.pin.on);$('askName').checked=!!S.askName;
+  applyPhoto();
   $('snd').textContent='เสียง: '+(S.sound?'เปิด':'ปิด');$('undo').disabled=!undoStack.length;
 }
 function all(){renderWho();syncTop();renderRows();renderSp();renderHist();drawWheel()}
@@ -563,6 +598,12 @@ $('cpLink').onclick=()=>{const t=$('linkOut');t.select();(navigator.clipboard?na
 $('snd').onclick=()=>{S.sound=!S.sound;save();syncTop()};
 $('mus').onclick=()=>{S.music=!S.music;save();musSync()};
 $('musFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{await idbPut('music',f);await loadMusic();say('ใช้ไฟล์เพลงของคุณแล้ว')}catch(x){say('เก็บไฟล์ไม่ได้ ลองไฟล์ที่เล็กลง')}};
+$('bgFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{const b=await shrink(f);await idbPut('photo',b);S.bgRev=Date.now();save();photo.rev=-1;applyPhoto();say('ใส่รูปพื้นหลังแล้ว (เก็บในเครื่องนี้)')}catch(x){say('ใส่รูปไม่สำเร็จ ลองรูปอื่น')}};
+$('bgDel').onclick=async()=>{await idbDel('photo');S.bgRev=Date.now();save();photo.rev=-1;applyPhoto();say('เอารูปพื้นหลังออกแล้ว')};
+$('bgOp').oninput=e=>{S.bgOp=(+e.target.value)/100;save();applyPhoto()};
+$('bgZ').oninput=e=>{S.bgZ=(+e.target.value)/100;save();applyPhoto()};
+$('bgY').oninput=e=>{S.bgY=(+e.target.value)/100;save();applyPhoto()};
+$('pubClear').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){delete b.dataset.sure;b.textContent='ล้างประวัติ';S.history=[];save();renderHist();return}b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยันล้างประวัติ';setTimeout(()=>{delete b.dataset.sure;b.textContent='ล้างประวัติ'},3500)};
 $('musDel').onclick=async()=>{await idbDel('music');await loadMusic();say('กลับไปใช้เพลงในตัวแล้ว')};
 $('spinLink').textContent=location.href.replace(/admin\.html.*$/,'').replace(/[?#].*$/,'');
 loadMusic().then(musSync);
@@ -601,18 +642,8 @@ document.addEventListener('keydown',e=>{
   function put(el,top){
     const sb=$('spin').getBoundingClientRect(),x=sb.left+sb.width/2-3.5,y=top?sb.top-17.5:sb.bottom+38;   // จุดเจ้านาย: ใต้ปุ่มหมุน / จุดเอิร์น: ชิดขอบบนปุ่มหมุน
     el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';
-    bgMatch(el,x+3.5,y+3.5);
   }
   const place=()=>{put(sf,0);put(sf2,1)};
-  // สีจุด = สีพื้นหลังตรงตำแหน่งนั้นพอดี (คำนวณจากไล่สีของ #stage)
-  function bgMatch(el,cx,cy){
-    const st=$('stage');if(!st||el.dataset.find)return;
-    const R0=st.getBoundingClientRect(),w=R0.width,h=R0.height,px=cx-R0.left,py=cy-R0.top;
-    const ox=w*.5,oy=h*.45,rad=Math.hypot(Math.max(ox,w-ox),Math.max(oy,h-oy));
-    const t=Math.min(1,Math.hypot(px-ox,py-oy)/rad),A=[226,38,63],B=[179,18,31],C=[138,11,25];
-    const m=t<.55?[A,B,t/.55]:[B,C,(t-.55)/.45],c=m[0].map((v,i)=>Math.round(v+(m[1][i]-v)*m[2]));
-    const css='rgb('+c.join(',')+')';if(el.style.backgroundColor!==css)el.style.backgroundColor=css;
-  }
   const noDot=NODOT;
   function live(){return !noDot&&!armed&&!armedPin&&!(S.sp&&S.sp.done)&&!!bossItem()}
   function live2(){return !noDot&&!S.askName&&pinOn()&&!armed&&!armedPin&&!!pinItem()}
