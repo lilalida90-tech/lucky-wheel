@@ -120,7 +120,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
       <div class="bar"><label class="main" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;background:var(--red);color:#fff;font-weight:600">เลือกไฟล์เพลง<input type="file" id="musFile" accept="audio/*" hidden></label><button id="musDel" type="button">กลับไปใช้เพลงในตัว</button></div>
       <p class="note" id="musName"></p>
       <h2 style="margin-top:14px">กติกาพิเศษ: เอิร์นได้ของพี่โป้</h2>
-      <p class="note">ปิดไว้ = สุ่มปกติทั้งหมด (ยังเลือกชื่อก่อนหมุน และไม่ได้ของตัวเอง) เปิดตอนวันจริง = คนที่เลือกชื่อ "เอิร์น" หมุนแล้วได้ของพี่โป้เท่านั้น และคนอื่นไม่มีทางได้ของพี่โป้</p>
+      <p class="note">เปิด (ค่าเริ่มต้น) = คนที่เลือกชื่อ "เอิร์น" หมุนแล้วได้ของพี่โป้เท่านั้น และคนอื่นไม่มีทางได้ของพี่โป้ ปิด = สุ่มปกติทั้งหมด (ยังเลือกชื่อก่อนหมุนและไม่ได้ของตัวเอง)</p>
       <label class="chk"><input type="checkbox" id="pinOn"> เปิดกติกา เอิร์นได้ของพี่โป้</label>
       <h2 style="margin-top:14px">ของเจ้านาย (ซ่อนในเกล็ดหิมะ)</h2>
       <p class="note">ของชิ้นนี้อยู่บนกงล้อตามปกติ แต่หมุนธรรมดาจะไม่มีทางได้ ต้องแตะเกล็ดหิมะเม็ดเล็กทางซ้ายของกงล้อ 1 ครั้งก่อน (แตะแล้วไม่มีอะไรเกิดขึ้น เกล็ดจะหายไป) แล้วหมุนครั้งถัดไปจะได้ของชิ้นนี้ ถ้าแตะแล้วไม่หมุน รีโหลดหน้าก็ยกเลิก</p>
@@ -174,7 +174,7 @@ const ICONS=[['gift','ของขวัญ'],['heart','หัวใจ'],['star
 const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const g=(n,s)=>({id:'g'+n,name:'หมายเลข '+n,sub:s,icon:'gift',rep:false,out:false});
 const c=n=>({id:'c'+n,name:'รางวัลปลอบใจ',sub:'',icon:'heart',rep:true,out:false});
-const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',v:4,music:true,sound:true,history:[],sp:{on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1},spUsed:0,special:{},pin:{on:false,who:'เอิร์น',owner:'พี่โป้'},pohAdded:true,items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4),g(5,'ของพี่โป้')]});
+const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',v:4,music:true,sound:true,history:[],sp:{on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1},spUsed:0,special:{},pin:{on:true,who:'เอิร์น',owner:'พี่โป้'},pohAdded:true,items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4),g(5,'ของพี่โป้')]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function fixS(){
@@ -182,7 +182,7 @@ function fixS(){
   if(S.v!==4){S.v=4;S.items.forEach(x=>{x.out=false;x.used=false})}   // กติกาใหม่ (หมุนอิสระ): เริ่มรอบใหม่
   if(!S.sp||typeof S.sp!=='object')S.sp={on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1};
   if(S.sp.item===undefined){const bi=S.items.find(x=>!x.rep&&/เจ้านาย/.test((x.name||'')+' '+(x.sub||'')));S.sp.item=bi?bi.id:''}
-  if(!S.pin)S.pin={on:false,who:'เอิร์น',owner:'พี่โป้'};S.pin.on=S.pin.on===true;
+  if(!S.pin)S.pin={on:true,who:'เอิร์น',owner:'พี่โป้'};S.pin.on=S.pin.on!==false;
   if(!S.pohAdded){S.pohAdded=true;if(!S.items.some(x=>!x.rep&&/พี่โป้/.test(x.sub||'')))S.items.push(g(5,'ของพี่โป้'))}
   S.sp.n=Math.max(1,Math.min(5,+S.sp.n||1));S.spUsed=+S.spUsed||0;S.special=S.special||{};
   if(S.music===undefined)S.music=true;if(S.sound===undefined)S.sound=true;if(!Array.isArray(S.history))S.history=[];
