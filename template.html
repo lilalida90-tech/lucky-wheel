@@ -115,7 +115,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
     <div id="who" role="group" aria-label="เลือกชื่อของคุณก่อนหมุน"></div>
     <button id="spin" type="button">หมุน!</button>
     <p id="left"></p>
-    <section id="pubHist" hidden><h3>ใครได้อะไรแล้ว</h3><ol id="pubList"></ol><button id="pubClear" type="button">ล้างประวัติ</button></section>
+    <section id="pubHist" hidden><h3>ใครได้อะไรแล้ว</h3><ol id="pubList"></ol><button id="pubClear" type="button">ล้างประวัติ + คืนของขวัญ</button></section>
   </section>
 
   <section id="panel">
@@ -602,7 +602,7 @@ $('bgDel').onclick=async()=>{await idbDel('photo');S.bgRev=Date.now();save();pho
 $('bgOp').oninput=e=>{S.bgOp=(+e.target.value)/100;save();applyPhoto()};
 $('bgZ').oninput=e=>{S.bgZ=(+e.target.value)/100;save();applyPhoto()};
 $('bgY').oninput=e=>{S.bgY=(+e.target.value)/100;save();applyPhoto()};
-$('pubClear').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){delete b.dataset.sure;b.textContent='ล้างประวัติ';S.history=[];save();renderHist();return}b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยันล้างประวัติ';setTimeout(()=>{delete b.dataset.sure;b.textContent='ล้างประวัติ'},3500)};
+$('pubClear').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){delete b.dataset.sure;b.textContent='ล้างประวัติ + คืนของขวัญ';S.items.forEach(x=>{x.out=false;x.used=false});if(S.sp)S.sp.done=false;S.spUsed=0;S.special={};S.history=[];armed=false;armedPin=false;save();all();return}b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยัน (ล้างประวัติ + คืนของขวัญทุกช่อง)';setTimeout(()=>{delete b.dataset.sure;b.textContent='ล้างประวัติ + คืนของขวัญ'},4000)};
 $('musDel').onclick=async()=>{await idbDel('music');await loadMusic();say('กลับไปใช้เพลงในตัวแล้ว')};
 $('spinLink').textContent=location.href.replace(/admin\.html.*$/,'').replace(/[?#].*$/,'');
 loadMusic().then(musSync);
