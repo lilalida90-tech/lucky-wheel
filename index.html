@@ -192,7 +192,7 @@ const ICONS=[['gift','ของขวัญ'],['heart','หัวใจ'],['star
 const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const g=(n,s)=>({id:'g'+n,name:'หมายเลข '+n,sub:s,icon:'gift',rep:false,out:false});
 const c=n=>({id:'c'+n,name:'รางวัลปลอบใจ',sub:'',icon:'heart',rep:true,out:false});
-const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',v:4,music:true,sound:true,history:[],sp:{on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1},spUsed:0,special:{},pin:{on:true,who:'เอิร์น',owner:'พี่โป้'},pohAdded:true,askName:false,bgOp:.45,bgY:1,bgZ:1,bgRev:0,items:[g(1,'ของเจ้านาย'),c(1),g(2,'ของอานา'),c(2),g(3,'ของเอิร์น'),c(3),g(4,'ของน้องข้าว'),c(4),g(5,'ของพี่โป้')]});
+const defaults=()=>({title:'จับฉลาก 25 ธ.ค.',v:4,music:true,sound:true,history:[],sp:{on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1},spUsed:0,special:{},pin:{on:true,who:'เอิร์น',owner:'พี่โป้'},pohAdded:true,noRep:true,askName:false,bgOp:.45,bgY:1,bgZ:1,bgRev:0,items:[g(1,'ของเจ้านาย'),g(2,'ของอานา'),g(3,'ของเอิร์น'),g(4,'ของน้องข้าว'),g(5,'ของพี่โป้')]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function fixS(){
@@ -200,6 +200,7 @@ function fixS(){
   if(S.v!==4){S.v=4;S.items.forEach(x=>{x.out=false;x.used=false})}   // กติกาใหม่ (หมุนอิสระ): เริ่มรอบใหม่
   if(!S.sp||typeof S.sp!=='object')S.sp={on:true,name:'รางวัลพิเศษจากเจ้านาย',sub:'',n:1};
   if(S.sp.item===undefined){const bi=S.items.find(x=>!x.rep&&/เจ้านาย/.test((x.name||'')+' '+(x.sub||'')));S.sp.item=bi?bi.id:''}
+  if(!S.noRep){S.noRep=true;S.items=S.items.filter(x=>!x.rep)}   // ตัดรางวัลปลอบใจออกครั้งเดียว (เพิ่มกลับได้ในหน้าตั้งค่า)
   if(!S.pin)S.pin={on:true,who:'เอิร์น',owner:'พี่โป้'};S.pin.on=S.pin.on!==false;S.askName=S.askName===true;if(typeof S.bgOp!=='number')S.bgOp=.45;if(typeof S.bgY!=='number'||S.bgRev===0&&S.bgY===.2)S.bgY=1;if(typeof S.bgZ!=='number')S.bgZ=1;S.bgRev=+S.bgRev||0;
   if(!S.pohAdded){S.pohAdded=true;if(!S.items.some(x=>!x.rep&&/พี่โป้/.test(x.sub||'')))S.items.push(g(5,'ของพี่โป้'))}
   S.sp.n=Math.max(1,Math.min(5,+S.sp.n||1));S.spUsed=+S.spUsed||0;S.special=S.special||{};
