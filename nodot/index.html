@@ -32,7 +32,7 @@ main{display:grid;min-height:100%}
 #who.nudge{animation:nudge .5s}
 @keyframes nudge{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 #sf,#sf2{position:fixed;left:0;top:0;width:7px;height:7px;border-radius:50%;padding:0;min-height:0;border:0;background:transparent;box-shadow:none;z-index:6;opacity:1;animation:none;will-change:transform;cursor:default;-webkit-tap-highlight-color:transparent}
-#sf::before{content:'';position:absolute;inset:-24px;border-radius:50%}
+#sf::before{content:'';position:absolute;inset:-18px;border-radius:50%}   /* พื้นที่แตะ ไม่ทับปุ่มหมุน */
 #sf2::before{content:'';position:absolute;inset:-9px;border-radius:50%}   /* พื้นที่แตะเล็กกว่า ไม่ให้บังปุ่มหมุน */
 #sf:focus,#sf2:focus{outline:none}
 @keyframes sfShine{0%,100%{opacity:.62;filter:brightness(1)}45%{opacity:.92;filter:brightness(1.25)}70%{opacity:.7}}
@@ -640,7 +640,7 @@ document.addEventListener('keydown',e=>{
   let sy=0,sph=R(0,6.28),sx0=0,last=performance.now();
   const wrapRect=()=>{const w=$('wrap');return w?w.getBoundingClientRect():{left:W*.1,top:0,height:H,width:W*.8}};
   function put(el,top){
-    const sb=$('spin').getBoundingClientRect(),x=sb.left+sb.width/2-3.5,y=top?sb.top-17.5:sb.bottom+38;   // จุดเจ้านาย: ใต้ปุ่มหมุน / จุดเอิร์น: ชิดขอบบนปุ่มหมุน
+    const sb=$('spin').getBoundingClientRect(),x=sb.left+sb.width/2-3.5,y=top?sb.top-17.5:sb.bottom+20;   // จุดเจ้านาย: ใต้ปุ่มหมุน / จุดเอิร์น: ชิดขอบบนปุ่มหมุน
     el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';
   }
   const place=()=>{put(sf,0);put(sf2,1)};
