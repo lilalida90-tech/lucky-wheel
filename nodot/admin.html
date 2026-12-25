@@ -44,6 +44,30 @@ main{display:grid;min-height:100%}
 #stage{isolation:isolate}
 #bgPhoto{position:absolute;z-index:-1;pointer-events:none;mix-blend-mode:multiply;background-repeat:no-repeat;background-size:100% 100%;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 28%);mask-image:linear-gradient(to bottom,transparent 0,#000 28%)}
 #left{font-size:15px;opacity:.9;margin:0}
+#spBtn{margin-top:50px;min-height:46px;padding:0 24px;border-radius:999px;background:linear-gradient(#ffe27a,#f2b01e);color:#6a1a00;font-size:18px;font-weight:800;box-shadow:0 3px 0 #b97d0a}
+#spBtn:disabled{opacity:.5}
+#jarOv{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 40%,#8a0b19,#3a0409);display:grid;place-items:center;padding:14px;overflow:auto}
+#jarOv[hidden]{display:none}
+#jarOv .jbox{width:min(100%,440px);text-align:center;color:#fff}
+#jarOv h2{margin:0;font-size:clamp(22px,5vw,30px)}
+#jTurn{margin:4px 0 0;opacity:.9}
+#jarWrap{position:relative;width:min(70vw,260px);margin:10px auto 6px}
+#jarWrap svg{display:block;width:100%;height:auto;overflow:visible}
+#jLid{transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
+#jarWrap.open #jLid{transform:translate(70px,-90px) rotate(28deg)}
+#jarWrap.shake svg{animation:jshake .14s linear infinite}
+@keyframes jshake{0%{transform:translate(-6px,0) rotate(-6deg)}25%{transform:translate(5px,-4px) rotate(5deg)}50%{transform:translate(-5px,3px) rotate(-4deg)}75%{transform:translate(6px,-2px) rotate(6deg)}100%{transform:translate(-6px,0) rotate(-6deg)}}
+#jPaper{position:absolute;left:50%;top:-6%;width:86%;transform:translate(-50%,40px) scale(.6);opacity:0;background:#fffdf4;color:#2a0a0f;border-radius:8px;padding:16px 10px;box-shadow:0 8px 22px rgba(0,0,0,.45);transition:all .6s cubic-bezier(.3,1.4,.5,1);z-index:2}
+#jPaper.show{opacity:1;transform:translate(-50%,-46%) scale(1) rotate(-3deg)}
+#jPaper b{display:block;font-size:clamp(28px,8vw,40px);line-height:1.1}
+#jPaper small{display:block;margin-top:6px;font-size:16px}
+#jPaper.win{background:linear-gradient(#fff6c9,#ffe27a);border:3px solid #d99a00}
+#jPaper.lose{background:#eee;color:#555}
+#jHint{min-height:26px;margin:8px 0 10px;font-size:18px}
+#jarOv .jbar{display:flex;gap:10px;justify-content:center}
+#jGo{background:#fff;color:var(--red);font-size:22px;font-weight:800;min-height:56px;padding:0 36px;border-radius:999px}
+#jGo:disabled{opacity:.6}
+#jClose{background:rgba(255,255,255,.16);color:#fff;min-height:56px;padding:0 20px;border-radius:999px}
 #pubHist{width:min(92vw,480px);background:rgba(0,0,0,.16);border-radius:16px;padding:10px 14px 6px;margin-top:58px}
 #pubHist h3{margin:0 0 6px;font-size:15px;text-align:center;opacity:.95}
 #pubHist ol{list-style:none;margin:0;padding:0;max-height:34vh;overflow:auto}
@@ -116,6 +140,7 @@ body.big #exitBig{display:inline-flex;align-items:center}
     <div id="who" role="group" aria-label="เลือกชื่อของคุณก่อนหมุน"></div>
     <button id="spin" type="button">หมุน!</button>
     <p id="left"></p>
+    <button id="spBtn" type="button">✨ รอบพิเศษ</button>
     <section id="pubHist" hidden><h3>ใครได้อะไรแล้ว</h3><ol id="pubList"></ol><button id="pubClear" type="button">ล้างประวัติ + คืนของขวัญ</button></section>
   </section>
 
@@ -175,6 +200,23 @@ body.big #exitBig{display:inline-flex;align-items:center}
   </section>
 </main>
 
+<div id="jarOv" hidden role="dialog" aria-modal="true" aria-label="รอบพิเศษ">
+  <div class="jbox">
+    <h2>✨ รอบพิเศษ ของพี่โป้</h2>
+    <p id="jTurn"></p>
+    <div id="jarWrap">
+      <svg viewBox="0 0 200 260" id="jar" aria-hidden="true">
+        <g id="jStars"></g>
+        <path d="M44 62 Q40 70 40 86 L40 222 Q40 244 62 244 L138 244 Q160 244 160 222 L160 86 Q160 70 156 62 Z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.85)" stroke-width="3"/>
+        <path d="M54 90 L54 218" stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-linecap="round"/>
+        <g id="jLid"><rect x="38" y="36" width="124" height="30" rx="7" fill="#d9a62e" stroke="#9a6d00" stroke-width="3"/><path d="M46 46 H154 M46 56 H154" stroke="#f3cf6b" stroke-width="3"/></g>
+      </svg>
+      <div id="jPaper"><b id="jP1"></b><small id="jP2"></small></div>
+    </div>
+    <p id="jHint"></p>
+    <div class="jbar"><button id="jGo" type="button">เขย่า!</button><button id="jClose" type="button">ปิด</button></div>
+  </div>
+</div>
 <div id="ov" hidden>
   <div id="card" role="dialog" aria-modal="true" aria-labelledby="resName">
     <svg viewBox="-40 -40 80 80" id="resIcon"></svg>
@@ -322,8 +364,9 @@ function drawWheel(){
       <circle cx="0" cy="-548" r="12" fill="#fff"/>
     </g>`;
   const free=poolOf(L).length+(armed&&bossItem()?1:0)+(isPin()&&pinItem()?1:0);
-  $('left').textContent=!n?(MODE==='admin'?'เพิ่มช่องด้านล่างก่อนหมุน':''):!free?(me&&S.items.some(x=>!x.out&&!x.used&&!x.rep)?'ไม่เหลือของที่ '+me+' หมุนได้แล้ว':'ของในกงล้อออกครบแล้ว 🎉'):'';
-  $('spin').disabled=spinning||n<2||!free;
+  $('left').textContent=!n?(MODE==='admin'?'เพิ่มช่องด้านล่างก่อนหมุน':''):!free?'ของปกติออกครบแล้ว หมุนต่อได้ (ของจะซ้ำ) หรือกด "รอบพิเศษ"':'';
+  $('spin').disabled=spinning||n<2;
+  if($('spBtn'))$('spBtn').disabled=spinning;
 }
 function seg(it,a,st,fg){
   const name=it.name||' ',sub=it.sub||'';
@@ -457,6 +500,10 @@ function spin(){
   if(S.askName&&owners().length&&!me){const w=$('who');w.classList.remove('nudge');void w.offsetWidth;w.classList.add('nudge');$('left').textContent='เลือกชื่อของคุณก่อนหมุน';return}
   const b=bossItem(),pool=poolOf(L);if(armed&&b&&L.includes(b)&&ownerOf(b)!==me){pool.length=0;pool.push(b)}
   if(isPin()){const pi=pinItem();if(pi&&L.includes(pi)){pool.length=0;pool.push(pi)}}
+  if(!pool.length){   // ของปกติออกครบแล้ว: หมุนต่อได้ไม่อั้น (ซ้ำได้) ยกเว้นของที่ต้องแตะจุด
+    const b2=bossItem(),pk=pinOn()?S.pin.owner:'';
+    L.filter(x=>!(b2&&x.id===b2.id)&&!(pk&&ownerOf(x)===pk)&&!(me&&ownerOf(x)===me)).forEach(x=>pool.push(x));
+  }
   if(!pool.length){armed=false;armedPin=false;drawWheel();return}
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
   spinning=true;$('spin').disabled=true;
@@ -666,6 +713,52 @@ document.addEventListener('keydown',e=>{
   sf2.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!live2()||spinning)return;armedPin=true;sf2.hidden=true;sf.hidden=true;buzz();drawWheel()});
   window.__snowflake2=()=>{const b=sf2.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2,w:b.width,h:b.height,hidden:sf2.hidden}};
   window.__snowflake=()=>{const b=sf.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2,w:b.width,h:b.height,hidden:sf.hidden}};
+})();
+// ---------- รอบพิเศษ: เขย่าโหลจับฉลาก 4 คน มีใบ "พี่โป้" 1 ใบ ----------
+(function(){
+  const ov=$('jarOv'),wrap=$('jarWrap'),go=$('jGo'),NP=4;
+  let lots=[],turn=0,phase='ready',won=false;
+  const cols=['#ff6b8b','#ffb347','#ffe066','#7bd88f','#5ec8ff','#b48cff','#ff8fd0'];
+  function stars(){
+    let h='';const r=(a,b)=>a+Math.random()*(b-a);
+    for(let i=0;i<34;i++){const x=r(56,144),y=r(96,230),sz=r(10,17),rot=r(0,72),c=cols[Math.floor(Math.random()*cols.length)];
+      let pts='';for(let k=0;k<10;k++){const a=(k*36-90)*Math.PI/180,rr=k%2?sz*.45:sz;pts+=(x+Math.cos(a)*rr).toFixed(1)+','+(y+Math.sin(a)*rr).toFixed(1)+' '}
+      h+=`<polygon points="${pts}" fill="${c}" stroke="rgba(0,0,0,.18)" stroke-width="1" transform="rotate(${rot.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
+    $('jStars').innerHTML=h;
+  }
+  function render(){
+    $('jTurn').textContent='คนที่ '+(turn+1)+' จาก '+NP;
+    wrap.classList.toggle('open',phase==='open');
+    $('jPaper').classList.remove('show','win','lose');
+    go.textContent=phase==='ready'?'เขย่า!':phase==='shaken'?'เปิดฝา':(turn<NP-1?'คนต่อไป':'จบรอบพิเศษ');
+    $('jHint').textContent=phase==='ready'?'ให้คนที่ '+(turn+1)+' เขย่าโหลเลย':phase==='shaken'?'เปิดฝาดูกระดาษ':'';
+  }
+  function openJar(){
+    if(spinning||!$('ov').hidden)return;
+    lots=[true,false,false,false];for(let i=lots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[lots[i],lots[j]]=[lots[j],lots[i]]}
+    turn=0;phase='ready';won=false;stars();render();ov.hidden=false;go.focus();
+  }
+  function rattle(ms){const n=Math.round(ms/90);for(let i=0;i<n;i++)setTimeout(()=>beep(300+Math.random()*700,.05,.07),i*90);try{navigator.vibrate&&navigator.vibrate([60,40,60,40,60,40,60])}catch(_){}}
+  function reveal(){
+    const win=lots[turn];phase='open';render();
+    const pp=$('jPaper');$('jP1').textContent=win?'พี่โป้ 🎁':'เสียใจด้วยนะ';$('jP2').textContent=win?'ได้ของพี่โป้!':'ไม่ได้ครั้งนี้ 😢';
+    pp.classList.add(win?'win':'lose');setTimeout(()=>pp.classList.add('show'),250);
+    if(win){[523,659,784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.3,.14),400+i*110));
+      if(!won){won=true;const it=S.items.find(x=>!x.rep&&!x.out&&!x.used&&S.pin&&ownerOf(x)===S.pin.owner);
+        if(it){snap();it.used=true;S.history.unshift({name:it.name,sub:it.sub,t:Date.now(),by:'รอบพิเศษ'})}
+        else S.history.unshift({name:'ของพี่โป้',sub:'',t:Date.now(),by:'รอบพิเศษ'});
+        save();renderHist();drawWheel()}}
+    else beep(200,.35,.1);
+  }
+  go.onclick=()=>{
+    if(phase==='ready'){go.disabled=true;wrap.classList.add('shake');const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,ms=calm?500:1800;rattle(ms);
+      setTimeout(()=>{wrap.classList.remove('shake');phase='shaken';go.disabled=false;render()},ms)}
+    else if(phase==='shaken'){go.disabled=true;reveal();setTimeout(()=>{go.disabled=false},700)}
+    else if(turn<NP-1){turn++;phase='ready';render()}
+    else ov.hidden=true;
+  };
+  $('jClose').onclick=()=>{ov.hidden=true};
+  $('spBtn').onclick=openJar;
 })();
 all();
 const cl=window.claude;
